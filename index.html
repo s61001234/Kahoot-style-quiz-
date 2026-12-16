@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>問答大挑戰 Quiz Night</title>
+<meta name="description" content="A live quiz game: the host shows a PIN and QR code, players join on their phones with no account and race to answer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#e21b3c;--blue:#1368ce;--yel:#c98f00;--grn:#26890c;--deep:#2a1458;--deep2:#3a1f73;--ink:#1d1630;--bg:#f5f3fa;--line:#dcd5ea;--acc:#6d28d9;--muted:#6b6380}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16px/1.5 "Noto Sans TC","Outfit",system-ui,sans-serif;color:var(--ink);background:var(--bg);overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Outfit","Noto Sans TC",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:#e9e4f5;color:var(--ink);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #f5b700;outline-offset:2px}
+button.pri{background:var(--acc);color:#fff}
+button.warn{background:#fde2e6;color:#9b1029}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink);width:100%}
+textarea{resize:vertical}
+[hidden]{display:none!important}
+.dark{background:var(--deep);color:#fff;min-height:100dvh}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#17122a;color:#fff;padding:12px 18px;border-radius:12px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;text-align:center}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ EDITOR ============ -->
+<style>
+#vEdit{max-width:1100px;margin:0 auto;padding:20px 16px 80px}
+.ehead{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.ehead h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05;color:var(--deep)}
+.ehead p{margin:6px 0 0;color:var(--muted)}
+.ehead a{color:var(--acc);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.row label{flex:1 1 220px}
+.lbl{display:block;font-size:14px;font-weight:600;color:#3d3456;margin-bottom:4px}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.card h2{margin:0 0 10px;font-size:20px}
+.g2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+@media(max-width:640px){.g2{grid-template-columns:minmax(0,1fr)}}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;min-height:44px}
+.chk input{width:22px;height:22px}
+.stat{margin:10px 0 0;font-size:14px;color:var(--muted)}
+.stat b.bad{color:#b4122d}
+#hostBtn{font-size:18px;padding:12px 22px}
+summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:flex;align-items:center}
+.io{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:10px}
+@media(max-width:760px){.io{grid-template-columns:minmax(0,1fr)}}
+.io textarea{min-height:200px;font-size:14px}
+.hint{font-size:14px;color:var(--muted);margin:6px 0}
+.q{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.q.bad{border-color:#f0a3b0}
+.qh{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.qh .n{font-family:Outfit;font-weight:800;font-size:20px;color:var(--deep);margin-right:auto}
+.qh button{padding:6px 12px;min-width:44px}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+@media(max-width:640px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{display:flex;align-items:center;gap:8px;border-radius:10px;padding:4px 4px 4px 10px;color:#fff}
+.opt .sh{font-size:18px;width:20px;text-align:center}
+.opt input[type=text]{border:0}
+.opt label{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600;white-space:nowrap;padding:0 6px;min-height:44px}
+.opt input[type=radio]{width:20px;height:20px;accent-color:#fff}
+.c0{background:var(--red)}.c1{background:var(--blue)}.c2{background:var(--yel)}.c3{background:var(--grn)}
+#addQ{width:100%;padding:16px;border:2px dashed var(--line);background:transparent;color:var(--acc)}
+</style>
+<section id="vEdit" hidden>
+ <div class="ehead">
+  <div><h1>問答大挑戰 Quiz Night</h1><p>Make a game, press Host, and everyone joins on their phone with a PIN. No accounts. 製作題目，按「開始主持」，大家用手機輸入 PIN 加入。</p></div>
+  <a href="?play">Join as a player 我要加入 →</a>
+ </div>
+ <div class="row">
+  <label><span class="lbl">Game 遊戲</span><select id="gSel"></select></label>
+  <button id="gNew" type="button">+ New 新遊戲</button>
+  <button id="gDup" type="button">Duplicate 複製</button>
+  <button id="gDel" type="button" class="warn">Delete 刪除</button>
+  <button id="hostBtn" type="button" class="pri">▶ Host 開始主持</button>
+ </div>
+ <div class="card">
+  <div class="g2">
+   <label><span class="lbl">Title 標題</span><input id="gTitle" type="text" maxlength="60"></label>
+   <label><span class="lbl">Seconds per question 每題秒數</span><input id="gTime" type="number" min="5" max="120" step="1"></label>
+  </div>
+  <label><span class="lbl" style="margin-top:10px">Intro shown in the lobby 開場說明</span><textarea id="gIntro" rows="2" maxlength="300"></textarea></label>
+  <label class="chk"><input id="gShuf" type="checkbox"> Shuffle answer order each game 每次遊戲打亂選項順序</label>
+  <p class="stat" id="stat"></p>
+ </div>
+ <details class="card" id="ioBox">
+  <summary>Import, export, or ask Claude to write questions 匯入・匯出・請 Claude 出題</summary>
+  <div class="io">
+   <div>
+    <h3>1. Ask Claude 請 Claude 出題</h3>
+    <div class="row">
+     <label><span class="lbl">Topic 主題</span><input id="aiTopic" type="text" placeholder="e.g. Easter, Taiwan food, Book of Acts"></label>
+     <label style="flex:0 1 110px"><span class="lbl">How many 題數</span><input id="aiN" type="number" min="3" max="50" value="20"></label>
+    </div>
+    <p class="hint">Copy the prompt, paste it into a Claude chat, then paste Claude's answer into the box on the right. 複製提示給 Claude，再把回覆貼到右邊。</p>
+    <button id="aiCopy" type="button" class="pri">Copy prompt 複製提示</button>
+    <h3 style="margin-top:18px">3. Export 匯出</h3>
+    <p class="hint">Copies this game as text to save it or move it to another computer. 複製成文字，可存檔或搬到別台電腦。</p>
+    <button id="exCopy" type="button">Copy this game 複製本遊戲</button>
+   </div>
+   <div>
+    <h3>2. Paste to import 貼上匯入</h3>
+    <textarea id="imText" placeholder="**1. Where was Jesus born? 耶穌在哪裡出生？**&#10;- Bethlehem 伯利恆 ✅&#10;- Nazareth 拿撒勒&#10;- Jerusalem 耶路撒冷&#10;- Seattle 西雅圖"></textarea>
+    <p class="hint">One question per numbered line, options start with "-", mark the right one with ✅. 每題前面加編號，選項用「-」開頭，正確答案加 ✅。</p>
+    <div class="row"><button id="imNew" type="button" class="pri">Import as new game 匯入成新遊戲</button><button id="imAdd" type="button">Add to this game 加到本遊戲</button></div>
+   </div>
+  </div>
+ </details>
+ <div id="qList"></div>
+ <button id="addQ" type="button">+ Add question 新增題目</button>
+</section>
+
+<!-- ============ HOST ============ -->
+<style>
+#vHost{display:flex;flex-direction:column}
+.htop{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px}
+.htop .t{font-family:Outfit;font-weight:700;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.htop button{background:rgba(255,255,255,.14);color:#fff}
+#hMain{flex:1;display:flex;flex-direction:column;padding:0 18px 18px}
+.lob{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:center;flex:1}
+@media(max-width:820px){.lob{grid-template-columns:minmax(0,1fr)}}
+.pinbox{background:#fff;color:var(--ink);border-radius:20px;padding:22px;text-align:center}
+.pinbox .how{font-size:clamp(16px,2vw,22px);margin:0}
+.pinbox .url{font-family:Outfit;font-weight:700;color:var(--acc);word-break:break-all;font-size:clamp(14px,1.6vw,20px)}
+.pin{font-family:Outfit;font-weight:800;font-size:clamp(64px,11vw,140px);letter-spacing:.06em;line-height:1;margin:8px 0;color:var(--deep)}
+.qr{width:min(260px,60vw);image-rendering:pixelated;margin-top:8px}
+.lobr h2{font-size:clamp(30px,4.5vw,52px);line-height:1.05;margin:0 0 8px}
+.lobr p{font-size:clamp(17px,1.8vw,22px);opacity:.9;margin:0 0 14px;white-space:pre-line}
+.count{font-family:Outfit;font-weight:800;font-size:clamp(26px,3vw,38px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px;max-height:38vh;overflow:auto}
+.chip{background:rgba(255,255,255,.16);padding:6px 14px;border-radius:99px;font-weight:700;font-size:18px}
+.chip.off{opacity:.4}
+.go{font-size:22px;padding:14px 30px;background:#fff;color:var(--deep)}
+.neterr{background:#ffd8de;color:#7d0b1e;padding:10px 14px;border-radius:12px;margin-bottom:10px}
+.qtop{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+.qnum{font-family:Outfit;font-weight:700;font-size:22px;opacity:.85}
+.timer{width:92px;height:92px;border-radius:50%;background:#fff;color:var(--deep);display:grid;place-items:center;font-family:Outfit;font-weight:800;font-size:40px;flex:none;margin-left:auto}
+.ansd{text-align:center;font-family:Outfit;font-weight:700;font-size:18px;line-height:1.1}
+.ansd b{display:block;font-size:40px}
+.qtext{background:#fff;color:var(--ink);border-radius:18px;padding:22px;text-align:center;font-weight:800;font-size:clamp(26px,3.6vw,48px);line-height:1.2;margin-bottom:16px}
+.grid4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;flex:1}
+.ob{display:flex;align-items:center;gap:14px;border-radius:16px;padding:18px 22px;color:#fff;font-weight:700;font-size:clamp(20px,2.6vw,34px);line-height:1.2;min-height:90px;position:relative;transition:opacity .3s}
+.ob .sh{font-size:1.2em;flex:none}
+.ob .ct{margin-left:auto;font-family:Outfit;font-weight:800;background:rgba(0,0,0,.25);border-radius:10px;padding:2px 12px}
+.ob.dim{opacity:.28}
+.ob.right{outline:6px solid #fff;outline-offset:-6px}
+.ob.right::after{content:"✓";position:absolute;right:14px;top:6px;font-size:30px}
+.hbtn{display:flex;justify-content:flex-end;margin-top:14px}
+.hbtn button{background:#fff;color:var(--deep);font-size:20px;padding:12px 26px}
+.board{max-width:900px;width:100%;margin:0 auto;flex:1}
+.board h2{text-align:center;font-size:clamp(34px,5vw,60px);margin:10px 0 20px}
+.br{display:flex;align-items:center;gap:14px;background:#fff;color:var(--ink);border-radius:14px;padding:14px 20px;margin:10px 0;font-size:clamp(20px,2.4vw,30px);font-weight:700}
+.br .rk{font-family:Outfit;font-weight:800;width:44px;color:var(--acc)}
+.br .sc{margin-left:auto;font-family:Outfit;font-weight:800}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:20px 0}
+.pod{width:min(30%,230px);text-align:center}
+.pod .nm{font-weight:900;font-size:clamp(18px,2.4vw,30px);margin-bottom:8px;overflow-wrap:anywhere}
+.pod .blk{background:#fff;color:var(--deep);border-radius:14px 14px 0 0;font-family:Outfit;font-weight:800;font-size:clamp(34px,5vw,64px);display:grid;place-items:center}
+.pod .pt{font-family:Outfit;font-weight:700;font-size:18px;color:var(--muted)}
+</style>
+<section id="vHost" class="dark" hidden>
+ <div class="htop"><span class="t" id="hTitle"></span><button id="hEnd" type="button">End game 結束</button></div>
+ <div id="hMain"></div>
+</section>
+
+<!-- ============ PLAYER ============ -->
+<style>
+#vPlay{display:flex;flex-direction:column;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.pbar{display:flex;justify-content:space-between;font-weight:700;opacity:.9;margin-bottom:12px;gap:8px}
+.pbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pjoin{max-width:420px;width:100%;margin:auto;text-align:center}
+.pjoin h1{font-size:36px;margin:0 0 4px}
+.pjoin p{opacity:.85;margin:0 0 18px}
+.pjoin input{text-align:center;font-size:22px;font-weight:700;margin-bottom:12px;border:0;padding:14px}
+.pjoin button{width:100%;font-size:20px;padding:14px;background:#fff;color:var(--deep)}
+.pjoin .err{background:#ffd8de;color:#7d0b1e;border-radius:10px;padding:10px;margin-bottom:12px}
+.pjoin a{color:#d8ccff;display:inline-block;margin-top:22px}
+.pmsg{margin:auto;text-align:center;max-width:460px}
+.pmsg .big{font-family:Outfit,"Noto Sans TC";font-weight:900;font-size:clamp(34px,10vw,52px);line-height:1.1;margin:10px 0}
+.pmsg p{font-size:19px;opacity:.92}
+.pq{font-weight:700;font-size:18px;line-height:1.35;background:rgba(255,255,255,.12);border-radius:12px;padding:12px;margin-bottom:10px}
+.tbar{height:8px;background:rgba(255,255,255,.2);border-radius:9px;overflow:hidden;margin-bottom:12px}
+.tbar i{display:block;height:100%;background:#fff;width:100%}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;flex:1}
+.pb{border-radius:16px;color:#fff;font-weight:700;font-size:17px;line-height:1.25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;min-height:120px;text-align:center}
+.pb .sh{font-size:36px}
+#vPlay.ok{background:#1f7a10}#vPlay.no{background:#a3122b}
+</style>
+<section id="vPlay" class="dark" hidden></section>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SH=['▲','◆','●','■'];
+const PRM=new URLSearchParams(location.search);
+const LOCAL=PRM.has('local');
+const PREFIX='quiznight-v1-';
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
+const show=id=>{for(const s of ['vEdit','vHost','vPlay'])$('#'+s).hidden=s!==id;scrollTo(0,0)};
+const uid=()=>Math.random().toString(36).slice(2,10);
+
+/* ---------- sample: Bethel Christmas ---------- */
+const XMAS={id:'xmas2026',title:'伯特利聖誕大挑戰 Bethel Christmas Challenge 🎄',time:20,shuffle:true,
+intro:'The Christmas story, a little Bible, and Christmas traditions. No experience needed, just guess!\n聖誕故事、聖經小常識、聖誕習俗，不會也沒關係，用猜的！',
+qs:[
+['Where was Jesus born? 耶穌在哪裡出生？',['Bethlehem 伯利恆','Nazareth 拿撒勒','Jerusalem 耶路撒冷','Seattle 西雅圖 😄']],
+['What do Christians celebrate at Christmas? 基督徒在聖誕節慶祝什麼？',['The birth of Jesus 耶穌的誕生',"Santa's birthday 聖誕老公公生日 😄",'New Year 新年','Winter solstice 冬至']],
+['In Japan, a popular Christmas dinner is... 在日本，很受歡迎的聖誕大餐是？',['KFC fried chicken 肯德基炸雞','Sushi 壽司','Hot pot 火鍋','Instant noodles 泡麵 😄']],
+['Who told Mary she would have a baby? 誰告訴馬利亞她將懷孕？',['Angel Gabriel 天使加百列','Angel Michael 天使米迦勒','Joseph 約瑟','Santa Claus 聖誕老公公']],
+['Which fruit do many Chinese speakers give on Christmas Eve? 平安夜很多華人會送什麼水果？',['Apple 蘋果（平安果）','Orange 橘子','Durian 榴槤 😄','Banana 香蕉']],
+['"Immanuel" means... 「以馬內利」的意思是？',['God with us 神與我們同在','King of kings 萬王之王','Prince of Peace 和平的君','Merry Christmas 聖誕快樂']],
+['Why did Mary and Joseph travel to Bethlehem? 馬利亞和約瑟為何去伯利恆？',['A census 報名上冊（人口登記）','Christmas shopping 聖誕購物 😄','A wedding 參加婚禮','Vacation 度假']],
+['The "X" in "Xmas" comes from... 「Xmas」的 X 是從哪來的？',['Greek letter for Christ 希臘文「基督」首字母','X marks the spot 藏寶圖記號','Xbox 😄','A typo 打錯字']],
+["What was the name of Mary's husband? 馬利亞的丈夫叫什麼名字？",['Joseph 約瑟','Peter 彼得','Paul 保羅','Bob 😄']],
+["Who heard the angels' good news first? 誰最先聽到天使報佳音？",['Shepherds 牧羊人','Wise men 博士','King Herod 希律王','Fishermen 漁夫']],
+['Does the Bible say Jesus was born on Dec 25? 聖經有說耶穌生於 12 月 25 日嗎？',['No, no date is given 沒有，沒記載日期','Yes 有','Only in Luke 只有路加福音有','It says Dec 24 是 12 月 24 日']],
+['How many wise men does the Bible say came? 聖經說有幾位博士？',["The Bible doesn't say 聖經沒有說",'3 三位','12 十二位','2 兩位']],
+['John 3:16: "For God so loved the ___" 約翰福音 3:16「神愛___」',['World 世人','Church 教會','Angels 天使','Christmas cookies 聖誕餅乾 😄']],
+["Which of Santa's reindeer has a red nose? 聖誕老公公哪隻麋鹿有紅鼻子？",['Rudolph 魯道夫','Dasher 衝衝','Blitzen 閃電','Bob 😄']],
+['Why was baby Jesus laid in a manger? 為什麼嬰孩耶穌放在馬槽裡？',['No room in the inn 客店裡沒有地方','Airbnb was too expensive Airbnb 太貴 😄','Mary liked animals 馬利亞喜歡動物','It was warmer there 那裡比較暖和']],
+['"Christmas" originally means... 「Christmas」原本的意思是？',["Christ's Mass 基督的彌撒","Christ's birthday party 基督的生日派對",'Holy winter 神聖的冬天','Gift day 送禮日']],
+['What led the wise men to Jesus? 什麼帶領博士們找到耶穌？',['A star 一顆星','Google Maps 😄','A camel 一隻駱駝','An angel 一位天使']],
+['Santa Claus is based on which real person? 聖誕老公公的原型是誰？',['St. Nicholas, a bishop 聖尼古拉主教','A toy maker 一位玩具商','A Coca-Cola manager 可口可樂經理 😄','King Herod 希律王']],
+['The name "Jesus" means... 「耶穌」這名字的意思是？',['The LORD saves 耶和華是拯救','Son of David 大衛的子孫','Light of the world 世上的光','Little lamb 小羊']],
+['Which king tried to kill baby Jesus? 哪位王想殺害嬰孩耶穌？',['King Herod 希律王','King David 大衛王','King Solomon 所羅門王','Pharaoh 法老']],
+["Which animal does the Bible's Christmas story actually mention? 聖經的聖誕故事真的有提到哪種動物？",['Sheep (a flock) 羊群','Donkey 驢子','Camel 駱駝','Reindeer 麋鹿 😄']],
+['What gifts did the wise men bring? 博士們帶了什麼禮物？',['Gold, frankincense, myrrh 黃金、乳香、沒藥','Gold, silver, bronze 金、銀、銅','Gold, incense, red envelopes 黃金、香、紅包 😄','Bread, fish, wine 餅、魚、酒']],
+['Which two Gospels tell the birth of Jesus? 哪兩卷福音書記載耶穌降生？',['Matthew and Luke 馬太和路加','Mark and John 馬可和約翰','Matthew and Mark 馬太和馬可','Luke and Acts 路加和使徒行傳']],
+['What did the angels sing? 天使們唱什麼？',['Glory to God in the highest 在至高之處榮耀歸與神','Jingle Bells 叮叮噹 😄','Hallelujah, amen 哈利路亞，阿們','Happy birthday 生日快樂']],
+['Where did Joseph take his family to escape? 約瑟帶家人逃到哪裡？',['Egypt 埃及','Rome 羅馬','Babylon 巴比倫','Taiwan 台灣 😄']]
+].map(([q,opts])=>({q,opts,c:0}))};
+
+/* ---------- library storage ---------- */
+let LIB;
+try{LIB=JSON.parse(localStorage.getItem('quiznight.lib'))}catch(e){}
+if(!LIB||!Array.isArray(LIB.games)||!LIB.games.length)LIB={cur:XMAS.id,games:[structuredClone(XMAS)]};
+const save=()=>{try{localStorage.setItem('quiznight.lib',JSON.stringify(LIB))}catch(e){}};
+const cur=()=>LIB.games.find(g=>g.id===LIB.cur)||LIB.games[0];
+const blankQ=()=>({q:'',opts:['','','',''],c:0});
+const qOk=q=>q.q.trim()&&q.opts.filter(o=>o.trim()).length>=2&&(q.opts[q.c]||'').trim();
+
+/* ---------- text import/export ---------- */
+function parseText(txt){
+ txt=String(txt||'').trim();
+ if(txt.startsWith('{')){try{const j=JSON.parse(txt);if(Array.isArray(j.qs))return j}catch(e){}}
+ const g={title:'',intro:'',time:20,shuffle:true,qs:[]};let q=null,seenQ=false;
+ for(let raw of txt.split(/\r?\n/)){
+  const l=raw.trim();if(!l||/^=+$/.test(l))continue;
+  const qm=l.match(/^\**\s*(?:Q\s*)?(\d+)\s*[.)、．:：]\s*(.+?)\s*\**$/i);
+  const om=l.match(/^(?:[-•*]|[A-Da-d][.)．、])\s+(.+)$/);
+  if(qm){q={q:qm[2].replace(/\*\*/g,'').trim(),opts:[],c:-1};g.qs.push(q);seenQ=true;continue}
+  if(om&&q){let t=om[1].replace(/\*\*/g,'').trim();const right=/✅|✔|\(correct\)|\[x\]|（正確）/i.test(t);t=t.replace(/\s*(✅|✔️?|\(correct\)|\[x\]|（正確）)\s*/gi,' ').trim();if(q.opts.length<4){if(right)q.c=q.opts.length;q.opts.push(t)}continue}
+  if(!seenQ){
+   const tm=l.match(/(\d+)\s*(?:seconds|secs?|秒)/i);if(tm)g.time=Math.min(120,Math.max(5,+tm[1]));
+   const im=l.match(/^(?:intro(?: slide)?|開場|說明)\s*[:：]\s*(.*)$/i);
+   if(im){g.intro=im[1];continue}
+   if(!g.title&&/^\*\*.+\*\*$/.test(l)){g.title=l.replace(/\*\*/g,'').trim();continue}
+   if(!g.title&&/^#+\s/.test(l)){g.title=l.replace(/^#+\s*/,'');continue}
+  }
+ }
+ for(const x of g.qs){while(x.opts.length<4)x.opts.push('');if(x.c<0)x.c=0}
+ return g;
+}
+function toText(g){
+ return `**${g.title}**\nIntro: ${g.intro.replace(/\n/g,' ')}\n${g.time} seconds per question\n\n`+g.qs.map((q,i)=>`**${i+1}. ${q.q}**\n`+q.opts.map((o,j)=>o.trim()?`- ${o}${j===q.c?' ✅':''}`:'').filter(Boolean).join('\n')).join('\n\n');
+}
+const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){const a=$('#imText');a.value=t;a.select();toast('Copy blocked: text is in the box, copy it by hand 請手動複製')}};
+
+/* ---------- editor ---------- */
+function renderEditor(){
+ const g=cur();
+ $('#gSel').innerHTML=LIB.games.map(x=>`<option value="${esc(x.id)}"${x.id===g.id?' selected':''}>${esc(x.title||'(untitled 未命名)')}</option>`).join('');
+ $('#gTitle').value=g.title;$('#gTime').value=g.time;$('#gIntro').value=g.intro;$('#gShuf').checked=!!g.shuffle;
+ $('#qList').innerHTML=g.qs.map((q,i)=>`<div class="q${qOk(q)?'':' bad'}" data-i="${i}">
+  <div class="qh"><span class="n">${i+1}</span>
+   <button type="button" data-a="up" aria-label="Move up 上移"${i?'':' disabled'}>↑</button>
+   <button type="button" data-a="dn" aria-label="Move down 下移"${i<g.qs.length-1?'':' disabled'}>↓</button>
+   <button type="button" data-a="del" class="warn" aria-label="Delete question 刪除題目">✕</button></div>
+  <textarea rows="2" data-f="q" maxlength="200" placeholder="Question 題目" aria-label="Question ${i+1}">${esc(q.q)}</textarea>
+  <div class="opts">${q.opts.map((o,j)=>`<div class="opt c${j}"><span class="sh">${SH[j]}</span><input type="text" data-f="o${j}" maxlength="90" value="${esc(o)}" placeholder="Option ${j+1}${j>1?' (optional 可留空)':''}" aria-label="Question ${i+1} option ${j+1}"><label><input type="radio" name="c${i}" data-f="c" value="${j}"${q.c===j?' checked':''}>✓ correct</label></div>`).join('')}</div>
+ </div>`).join('');
+ stat();
+}
+function stat(){
+ const g=cur(),bad=g.qs.map((q,i)=>qOk(q)?0:i+1).filter(Boolean);
+ $('#stat').innerHTML=`${g.qs.length} questions 題 · ${g.time}s each` + (bad.length?` · <b class="bad">Needs fixing 待補：#${bad.join(', #')}</b>`:' · Ready to host 可以開始 ✓');
+ for(const el of document.querySelectorAll('.q'))el.classList.toggle('bad',!qOk(g.qs[+el.dataset.i]));
+}
+let saveT;const touch=()=>{clearTimeout(saveT);saveT=setTimeout(save,300);stat()};
+$('#gSel').addEventListener('change',e=>{LIB.cur=e.target.value;save();renderEditor()});
+$('#gTitle').addEventListener('input',e=>{cur().title=e.target.value;const o=$('#gSel').selectedOptions[0];if(o)o.textContent=e.target.value||'(untitled 未命名)';touch()});
+$('#gIntro').addEventListener('input',e=>{cur().intro=e.target.value;touch()});
+$('#gTime').addEventListener('change',e=>{cur().time=Math.min(120,Math.max(5,+e.target.value||20));e.target.value=cur().time;touch()});
+$('#gShuf').addEventListener('change',e=>{cur().shuffle=e.target.checked;touch()});
+const addGame=g=>{g.id=uid();LIB.games.push(g);LIB.cur=g.id;save();renderEditor()};
+$('#gNew').addEventListener('click',()=>addGame({title:'New game 新遊戲',intro:'',time:20,shuffle:true,qs:[blankQ()]}));
+$('#gDup').addEventListener('click',()=>{const c=structuredClone(cur());c.title+=' (copy)';addGame(c);toast('Duplicated 已複製')});
+$('#gDel').addEventListener('click',e=>{
+ const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to delete 再按一次';setTimeout(()=>{delete b.dataset.arm;b.textContent='Delete 刪除'},3000);return}
+ delete b.dataset.arm;b.textContent='Delete 刪除';
+ LIB.games=LIB.games.filter(g=>g.id!==LIB.cur);if(!LIB.games.length)LIB.games=[structuredClone(XMAS)];LIB.cur=LIB.games[0].id;save();renderEditor();toast('Deleted 已刪除')});
+$('#qList').addEventListener('input',e=>{
+ const f=e.target.dataset.f,box=e.target.closest('.q');if(!f||!box)return;const q=cur().qs[+box.dataset.i];
+ if(f==='q')q.q=e.target.value;else if(f==='c')q.c=+e.target.value;else q.opts[+f.slice(1)]=e.target.value;touch()});
+$('#qList').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.closest('.q').dataset.i,qs=cur().qs,a=b.dataset.a;
+ if(a==='del'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Delete?';setTimeout(()=>{delete b.dataset.arm;b.textContent='✕'},2500);return}qs.splice(i,1)}
+ if(a==='up'&&i)[qs[i-1],qs[i]]=[qs[i],qs[i-1]];
+ if(a==='dn'&&i<qs.length-1)[qs[i+1],qs[i]]=[qs[i],qs[i+1]];
+ save();renderEditor()});
+$('#addQ').addEventListener('click',()=>{cur().qs.push(blankQ());save();renderEditor();const l=document.querySelectorAll('.q textarea');l[l.length-1]?.focus()});
+$('#aiCopy').addEventListener('click',()=>{
+ const t=$('#aiTopic').value.trim()||'Christmas',n=Math.min(50,Math.max(3,+$('#aiN').value||20));
+ copy(`Write ${n} multiple-choice quiz questions about "${t}" for a friendly church fellowship group (young adults, mixed English and Chinese speakers).
+Rules:
+- Bilingual: English first, then Traditional Chinese (繁體中文, Taiwan style) in each question and each option.
+- Each question has exactly 4 options. Mark the one correct option with ✅.
+- Questions under 120 characters, options under 75 characters.
+- Double-check every fact. One or two funny wrong options are fine; mark them with 😄.
+- Reply with ONLY the list, in exactly this format:
+
+**Title in English 中文標題**
+
+**1. Question? 問題？**
+- Option 選項 ✅
+- Option 選項
+- Option 選項
+- Option 選項`,'Prompt copied, paste it into Claude 已複製提示')});
+$('#exCopy').addEventListener('click',()=>copy(toText(cur()),'Game copied as text 已複製'));
+const doImport=asNew=>{
+ const g=parseText($('#imText').value);
+ if(!g.qs.length){toast('No questions found. Check the format 找不到題目');return}
+ const bad=g.qs.filter(q=>!qOk(q)).length;
+ if(asNew){g.title=g.title||'Imported game 匯入的遊戲';addGame({title:g.title,intro:g.intro||'',time:g.time||20,shuffle:g.shuffle!==false,qs:g.qs.map(q=>({q:q.q,opts:q.opts.slice(0,4),c:q.c|0}))})}
+ else{cur().qs.push(...g.qs);save();renderEditor()}
+ $('#imText').value='';toast(`Imported ${g.qs.length} questions 已匯入${bad?` · ${bad} need a fix 需修正`:''}`)};
+$('#imNew').addEventListener('click',()=>doImport(true));
+$('#imAdd').addEventListener('click',()=>doImport(false));
+
+/* ---------- transport (PeerJS online, BroadcastChannel for local tests) ---------- */
+function fakeConn(send,close){const h={data:[],close:[]};return{send,close,on(ev,f){(h[ev]||(h[ev]=[])).push(f)},_emit(ev,d){for(const f of h[ev]||[])f(d)}}}
+function hostNet(pin,cb){
+ if(LOCAL){
+  const bc=new BroadcastChannel(PREFIX+pin),conns={};
+  bc.onmessage=e=>{const m=e.data;if(m.to!=='host')return;
+   if(m.hello){const c=fakeConn(d=>bc.postMessage({to:m.from,data:d}),()=>{});conns[m.from]=c;cb.conn(c);bc.postMessage({to:m.from,ok:1});return}
+   const c=conns[m.from];if(!c)return;if(m.bye){c._emit('close');delete conns[m.from];return}c._emit('data',m.data)};
+  setTimeout(cb.open,10);return{close(){bc.close()}};
+ }
+ if(!window.Peer){setTimeout(()=>cb.error({type:'lib'}),10);return{close(){}}}
+ const peer=new Peer(PREFIX+pin);
+ peer.on('open',cb.open);
+ peer.on('connection',c=>c.on('open',()=>cb.conn(c)));
+ peer.on('error',e=>cb.error(e));
+ peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}});
+ return{close(){peer.destroy()}};
+}
+function playerNet(pin,cb){
+ let done=false;const fin=f=>(...a)=>{f(...a)};
+ if(LOCAL){
+  const me='p'+uid(),bc=new BroadcastChannel(PREFIX+pin);
+  const c=fakeConn(d=>bc.postMessage({to:'host',from:me,data:d}),()=>{bc.postMessage({to:'host',from:me,bye:1});bc.close()});
+  bc.onmessage=e=>{const m=e.data;if(m.to!==me)return;if(m.ok){done=true;cb.open(c);return}c._emit('data',m.data)};
+  bc.postMessage({to:'host',from:me,hello:1});
+  setTimeout(()=>{if(!done){bc.close();cb.fail('notfound')}},2500);
+  return{close(){c.close()}};
+ }
+ if(!window.Peer){setTimeout(()=>cb.fail('net'),10);return{close(){}}}
+ const peer=new Peer();
+ peer.on('open',()=>{const c=peer.connect(PREFIX+pin,{reliable:true});
+  c.on('open',()=>{done=true;cb.open(c)});c.on('close',()=>{if(done)cb.close()});c.on('error',()=>{if(done)cb.close()})});
+ peer.on('error',e=>{if(done)cb.close();else{done=true;cb.fail(e.type==='peer-unavailable'?'notfound':'net')}});
+ setTimeout(()=>{if(!done){done=true;peer.destroy();cb.fail('timeout')}},15000);
+ return{close(){peer.destroy()}};
+}
+
+/* ---------- HOST ---------- */
+let H=null;
+const newPin=()=>String(100000+Math.floor(Math.random()*900000));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const joinURL=pin=>location.origin+location.pathname+'?pin='+pin+(LOCAL?'&local':'');
+const live=()=>[...H.players.values()].filter(p=>p.conn);
+const ranked=()=>[...H.players.values()].sort((a,b)=>b.score-a.score);
+const rankOf=p=>1+ranked().filter(x=>x.score>p.score).length;
+const send=(p,m)=>{if(p.conn)try{p.conn.send(m)}catch(e){}};
+
+$('#hostBtn').addEventListener('click',()=>{
+ const g=cur(),qs=g.qs.filter(qOk);
+ if(!qs.length){toast('Add at least one complete question 至少要一題完整的題目');return}
+ if(qs.length<g.qs.length)toast(`Skipping ${g.qs.length-qs.length} unfinished question(s) 略過未完成題目`);
+ const play=qs.map(q=>{let idx=q.opts.map((o,i)=>i).filter(i=>q.opts[i].trim());if(g.shuffle)idx=shuffle(idx);return{q:q.q,opts:idx.map(i=>q.opts[i]),c:idx.indexOf(q.c)}});
+ H={g,qs:play,pin:newPin(),players:new Map(),phase:'lobby',cur:-1,t0:0,iv:null,net:null,err:''};
+ $('#hTitle').textContent=g.title;show('vHost');openHost();
+});
+function openHost(){
+ renderLobby();
+ H.net=hostNet(H.pin,{
+  open:()=>{H.ready=true;H.err='';renderLobby()},
+  conn:onConn,
+  error:e=>{const t=e&&e.type;
+   if(t==='unavailable-id'&&!H.ready){H.net.close();H.pin=newPin();openHost();return}
+   H.err=t==='lib'?'Could not load the connection library. Check the internet. 無法載入連線元件，請檢查網路。':t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'?'Connection to the game server dropped. Trying again… 與伺服器連線中斷，重試中…':'Connection problem 連線問題: '+(t||'unknown');
+   if(H.phase==='lobby')renderLobby();else toast(H.err)}
+ });
+}
+function onConn(c){
+ c.on('data',d=>{try{onMsg(c,d)}catch(e){console.error(e)}});
+ c.on('close',()=>{const p=c._p;if(p&&p.conn===c){p.conn=null;refresh()}});
+}
+function onMsg(c,d){
+ if(!H||!d)return;
+ if(d.t==='join'){
+  const name=String(d.name||'').replace(/\s+/g,' ').trim().slice(0,16);
+  if(!name){c.send({t:'err',m:'name'});return}
+  const key=name.toLowerCase();let p=H.players.get(key);
+  if(p&&p.conn&&p.conn!==c&&p.tok!==d.tok){c.send({t:'err',m:'taken'});return}
+  if(!p){p={name,score:0,ans:{},last:null};H.players.set(key,p)}
+  if(p.conn&&p.conn!==c){try{p.conn.close()}catch(e){}}
+  p.tok=d.tok;p.conn=c;c._p=p;
+  send(p,{t:'hi',name:p.name,score:p.score,title:H.g.title});
+  sync(p);refresh();return;
+ }
+ const p=c._p;if(!p)return;
+ if(d.t==='ans'){
+  if(H.phase!=='q'||d.i!==H.cur||p.ans[H.cur])return;
+  const a=d.a|0;if(a<0||a>=H.qs[H.cur].opts.length)return;
+  p.ans[H.cur]={a,ms:Date.now()-H.t0};send(p,{t:'locked'});
+  refresh();
+  if(live().every(x=>x.ans[H.cur]))reveal();
+ }
+}
+const qMsg=()=>{const q=H.qs[H.cur];return{t:'q',i:H.cur,n:H.qs.length,q:q.q,opts:q.opts,left:Math.max(0,H.g.time*1000-(Date.now()-H.t0)),time:H.g.time*1000}};
+function sync(p){
+ if(H.phase==='q')send(p,p.ans[H.cur]?{t:'locked'}:qMsg());
+ else if((H.phase==='reveal'||H.phase==='board')&&p.last)send(p,resMsg(p));
+ else if(H.phase==='final')send(p,finMsg(p));
+ else send(p,{t:'wait',score:p.score});
+}
+function refresh(){
+ if(!H)return;
+ if(H.phase==='lobby')renderLobby();
+ else if(H.phase==='q'){const el=$('#hAns');if(el)el.textContent=[...H.players.values()].filter(p=>p.ans[H.cur]).length}
+}
+function renderLobby(){
+ const url=joinURL(H.pin),ps=[...H.players.values()];
+ let qr='';try{const q=qrcode(0,'M');q.addData(url);q.make();qr=`<img class="qr" alt="QR code to join" src="${q.createDataURL(8,2)}">`}catch(e){}
+ $('#hMain').innerHTML=`${H.err?`<div class="neterr">${esc(H.err)}</div>`:''}
+ <div class="lob">
+  <div class="pinbox"><p class="how">Scan, or go to 掃描或前往<br><span class="url">${esc(url.replace(/\?.*$/,'').replace(/^https?:\/\//,''))}</span><br>Game PIN 遊戲 PIN:</p>
+   <div class="pin" id="hPin">${H.ready?esc(H.pin):'······'}</div>${H.ready?qr:'<p>Connecting… 連線中…</p>'}</div>
+  <div class="lobr"><h2>${esc(H.g.title)}</h2><p>${esc(H.g.intro)}</p>
+   <div class="count"><span id="hCount">${ps.filter(p=>p.conn).length}</span> players joined 位已加入</div>
+   <div class="chips">${ps.map(p=>`<span class="chip${p.conn?'':' off'}">${esc(p.name)}</span>`).join('')}</div>
+   <button class="go" id="hStart" type="button"${H.ready&&ps.length?'':' disabled'}>Start ▶ 開始 (${H.qs.length} Q)</button></div>
+ </div>`;
+ $('#hStart').addEventListener('click',()=>startQ(0));
+}
+function startQ(i){
+ H.cur=i;H.phase='q';H.t0=Date.now();
+ for(const p of H.players.values())send(p,qMsg());
+ const q=H.qs[i],n=live().length;
+ $('#hMain').innerHTML=`<div class="qtop"><span class="qnum">Question ${i+1} / ${H.qs.length}</span>
+  <div class="ansd" style="margin-left:auto"><b id="hAns">0</b>of ${n} answered 已作答</div><div class="timer" id="hTimer" style="margin-left:0">${H.g.time}</div></div>
+  <div class="qtext">${esc(q.q)}</div>
+  <div class="grid4">${q.opts.map((o,j)=>`<div class="ob c${j}"><span class="sh">${SH[j]}</span><span>${esc(o)}</span></div>`).join('')}</div>
+  <div class="hbtn"><button id="hSkip" type="button">Show answer now 直接公布</button></div>`;
+ $('#hSkip').addEventListener('click',reveal);
+ clearInterval(H.iv);
+ H.iv=setInterval(()=>{const left=Math.ceil((H.g.time*1000-(Date.now()-H.t0))/1000);const t=$('#hTimer');if(t)t.textContent=Math.max(0,left);if(left<=0)reveal()},200);
+}
+const ptsFor=ms=>Math.round(1000*(1-Math.min(ms,H.g.time*1000)/(H.g.time*2000)));
+const resMsg=p=>({t:'res',ok:p.last.ok,pts:p.last.pts,answered:p.last.answered,score:p.score,rank:rankOf(p),total:H.players.size,right:H.qs[H.cur].opts[H.qs[H.cur].c]});
+function reveal(){
+ if(H.phase!=='q')return;clearInterval(H.iv);H.phase='reveal';
+ const q=H.qs[H.cur],counts=q.opts.map(()=>0);
+ for(const p of H.players.values()){const a=p.ans[H.cur];if(a)counts[a.a]++;const ok=!!a&&a.a===q.c;const pts=ok?ptsFor(a.ms):0;p.score+=pts;p.last={ok,pts,answered:!!a}}
+ for(const p of H.players.values())send(p,resMsg(p));
+ $('#hMain').innerHTML=`<div class="qtop"><span class="qnum">Question ${H.cur+1} / ${H.qs.length}</span></div>
+  <div class="qtext">${esc(q.q)}</div>
+  <div class="grid4">${q.opts.map((o,j)=>`<div class="ob c${j} ${j===q.c?'right':'dim'}"><span class="sh">${SH[j]}</span><span>${esc(o)}</span><span class="ct">${counts[j]}</span></div>`).join('')}</div>
+  <div class="hbtn"><button id="hNext" type="button">Scores 排行榜 →</button></div>`;
+ $('#hNext').addEventListener('click',board);$('#hNext').focus();
+}
+function board(){
+ H.phase='board';const last=H.cur===H.qs.length-1;
+ $('#hMain').innerHTML=`<div class="board"><h2>Scoreboard 排行榜</h2>${ranked().slice(0,5).map(p=>`<div class="br"><span class="rk">${rankOf(p)}</span><span>${esc(p.name)}</span><span class="sc">${p.score}</span></div>`).join('')||'<p style="text-align:center">No players yet 還沒有玩家</p>'}</div>
+  <div class="hbtn"><button id="hNext" type="button">${last?'Final results 最終結果 🏆':'Next question 下一題 →'}</button></div>`;
+ $('#hNext').addEventListener('click',()=>last?final():startQ(H.cur+1));$('#hNext').focus();
+}
+const finMsg=p=>({t:'final',rank:rankOf(p),score:p.score,total:H.players.size});
+function final(){
+ H.phase='final';for(const p of H.players.values())send(p,finMsg(p));
+ const r=ranked(),pod=[r[1],r[0],r[2]],h=['62%','82%','46%'],lbl=['2','1','3'];
+ $('#hMain').innerHTML=`<div class="board"><h2>🏆 ${esc(H.g.title)}</h2>
+  <div class="podium" style="height:min(46vh,380px)">${pod.map((p,k)=>p?`<div class="pod" style="height:100%;display:flex;flex-direction:column;justify-content:flex-end"><div class="nm">${esc(p.name)}</div><div class="blk" style="height:${h[k]}">${lbl[k]}<span class="pt">${p.score}</span></div></div>`:'').join('')}</div>
+  ${r.slice(3,10).map(p=>`<div class="br"><span class="rk">${rankOf(p)}</span><span>${esc(p.name)}</span><span class="sc">${p.score}</span></div>`).join('')}</div>
+  <div class="hbtn" style="gap:10px"><button id="hAgain" type="button">Play again 再玩一次</button></div>`;
+ $('#hAgain').addEventListener('click',()=>{for(const p of H.players.values()){p.score=0;p.ans={};p.last=null;send(p,{t:'wait',score:0})}H.phase='lobby';H.cur=-1;renderLobby()});
+}
+$('#hEnd').addEventListener('click',e=>{
+ const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to end 再按一次結束';setTimeout(()=>{delete b.dataset.arm;b.textContent='End game 結束'},3000);return}
+ delete b.dataset.arm;b.textContent='End game 結束';
+ if(H){clearInterval(H.iv);for(const p of H.players.values())send(p,{t:'bye'});setTimeout(()=>{try{H.net.close()}catch(e){}H=null},300)}
+ show('vEdit');renderEditor()});
+document.addEventListener('keydown',e=>{if(!H||$('#vHost').hidden||e.target.closest('input,textarea'))return;if(e.key==='Enter'||e.key===' '){const b=$('#hNext')||$('#hStart');if(b&&!b.disabled&&document.activeElement!==b){e.preventDefault();b.click()}}});
+
+/* ---------- PLAYER ---------- */
+const P={pin:PRM.get('pin')||'',name:'',tok:'',net:null,conn:null,joined:false,ended:false,iv:null,retry:0};
+try{P.tok=sessionStorage.getItem('qn.tok')||uid();sessionStorage.setItem('qn.tok',P.tok);P.name=sessionStorage.getItem('qn.name')||'';const sp=sessionStorage.getItem('qn.pin');if(!P.pin&&sp)P.pin=sp}catch(e){P.tok=uid()}
+const VP=$('#vPlay');
+const pset=(html,cls='')=>{clearInterval(P.iv);VP.className='dark'+(cls?' '+cls:'');VP.innerHTML=html};
+const pbar=()=>`<div class="pbar"><span>${esc(P.name)}</span><span>${P.score??0} pts</span></div>`;
+function pJoinView(err=''){
+ P.joined=false;
+ pset(`<form class="pjoin" id="pForm"><h1>Join game 加入遊戲</h1><p>Type the PIN on the big screen 輸入大螢幕上的 PIN</p>
+  ${err?`<div class="err" role="alert">${esc(err)}</div>`:''}
+  <input id="pPin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Game PIN" aria-label="Game PIN" value="${esc(P.pin)}">
+  <input id="pName" maxlength="16" autocomplete="nickname" placeholder="Nickname 暱稱" aria-label="Nickname" value="${esc(P.name)}">
+  <button type="submit">Join 加入 →</button>
+  <a href="${esc(location.pathname)}?host${LOCAL?'&local':''}">Host a game 我要主持</a></form>`);
+ $('#pForm').addEventListener('submit',e=>{e.preventDefault();
+  P.pin=$('#pPin').value.replace(/\D/g,'');P.name=$('#pName').value.replace(/\s+/g,' ').trim().slice(0,16);
+  if(P.pin.length!==6)return pJoinView('PIN has 6 digits PIN 是 6 位數字');
+  if(!P.name)return pJoinView('Please type a nickname 請輸入暱稱');
+  try{sessionStorage.setItem('qn.name',P.name);sessionStorage.setItem('qn.pin',P.pin)}catch(e){}
+  try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}
+  pConnect()});
+}
+function pConnect(){
+ if(!P.joined)pset(`<div class="pmsg"><div class="big">…</div><p>Connecting 連線中</p></div>`);
+ try{P.net&&P.net.close()}catch(e){}
+ P.net=playerNet(P.pin,{
+  open:c=>{P.conn=c;P.retry=0;c.on('data',d=>{try{pMsg(d)}catch(e){console.error(e)}});c.send({t:'join',name:P.name,tok:P.tok})},
+  fail:m=>{if(P.joined&&!P.ended)return pLost();pJoinView(m==='notfound'?'No game with that PIN. Check the number 找不到這個 PIN':'Could not connect. Check your internet and try again 無法連線，請檢查網路')},
+  close:()=>{P.conn=null;if(P.joined&&!P.ended)pLost()}
+ });
+}
+function pLost(){
+ pset(`${pbar()}<div class="pmsg"><div class="big">📶</div><p>Reconnecting… 重新連線中…</p></div>`);
+ if(++P.retry>20)return pJoinView('Lost connection. Join again with the same nickname to keep your score 已斷線，用同一個暱稱重新加入可保留分數');
+ setTimeout(pConnect,2500);
+}
+function pMsg(d){
+ switch(d.t){
+ case 'err':P.joined=false;try{P.net.close()}catch(e){}pJoinView(d.m==='taken'?'That nickname is taken. Pick another 這個暱稱已有人用':'Please type a nickname 請輸入暱稱');break;
+ case 'hi':P.joined=true;P.ended=false;P.score=d.score;P.name=d.name;break;
+ case 'wait':P.score=d.score;pset(`${pbar()}<div class="pmsg"><div class="big">You're in! 加入成功</div><p>See your name on the screen?<br>看看大螢幕上有沒有你的名字</p></div>`);break;
+ case 'q':{
+  const end=Date.now()+d.left;
+  pset(`${pbar()}<div class="pq">${d.i+1}/${d.n} · ${esc(d.q)}</div><div class="tbar"><i id="pT"></i></div>
+   <div class="pgrid">${d.opts.map((o,j)=>`<button type="button" class="pb c${j}" data-a="${j}"><span class="sh">${SH[j]}</span>${esc(o)}</button>`).join('')}</div>`);
+  P.iv=setInterval(()=>{const t=$('#pT');if(t)t.style.width=Math.max(0,(end-Date.now())/d.time*100)+'%'},200);
+  VP.querySelector('.pgrid').addEventListener('click',e=>{const b=e.target.closest('.pb');if(!b||!P.conn)return;
+   P.conn.send({t:'ans',i:d.i,a:+b.dataset.a});pLocked()});
+  break}
+ case 'locked':pLocked();break;
+ case 'res':P.score=d.score;
+  pset(`${pbar()}<div class="pmsg"><div class="big">${d.ok?'Correct! 答對了':d.answered?'Not this time 答錯了':"Time's up 時間到"}</div>
+   <p style="font-size:34px;font-family:Outfit;font-weight:800">${d.ok?'+'+d.pts:'+0'}</p>
+   ${d.ok?'':`<p>Answer 答案：<b>${esc(d.right)}</b></p>`}
+   <p>Rank 排名 #${d.rank} of ${d.total} · ${d.score} pts</p></div>`,d.ok?'ok':'no');break;
+ case 'final':P.score=d.score;P.ended=true;
+  pset(`${pbar()}<div class="pmsg"><div class="big">${d.rank<=3?['🥇','🥈','🥉'][d.rank-1]:'🎉'} #${d.rank}</div><p>of ${d.total} players 位玩家<br><b style="font-size:28px">${d.score} pts</b></p><p>Thanks for playing! 謝謝參加！</p></div>`);break;
+ case 'bye':P.ended=true;P.joined=false;try{P.net.close()}catch(e){}pJoinView('The host ended the game 主持人已結束遊戲');break;
+ }
+}
+function pLocked(){pset(`${pbar()}<div class="pmsg"><div class="big">⏳</div><p>Answer locked in. Wait for the others 已作答，等其他人</p></div>`)}
+
+/* ---------- start ---------- */
+const wantPlay=PRM.has('pin')||PRM.has('play')||(!PRM.has('host')&&matchMedia('(max-width:700px)').matches);
+if(wantPlay){show('vPlay');pJoinView()}else{show('vEdit');renderEditor()}
+window.__qn={parseText,toText,get H(){return H},LIB};
+}
+</script>
+</body>
+</html>
