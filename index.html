@@ -141,7 +141,9 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
 .chip.off{opacity:.35}
 @keyframes pop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
 .rule{font-size:15px;opacity:.75;margin-top:14px}
-.htop .tools{display:flex;gap:8px}
+.htop .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.bots{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.08);border-radius:12px;padding:4px 6px 4px 12px;font-weight:600;font-size:15px}
+.bots input{width:64px;padding:8px;background:rgba(255,255,255,.95);border:0;text-align:center}
 .go{font-size:22px;padding:14px 30px;background:#fff;color:var(--deep)}
 .neterr{background:#ffd8de;color:#7d0b1e;padding:10px 14px;border-radius:12px;margin-bottom:10px}
 .qtop{display:flex;align-items:center;gap:16px;margin-bottom:12px}
@@ -171,7 +173,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
 .pod .pt{font-family:Outfit;font-weight:700;font-size:18px;color:var(--muted)}
 </style>
 <section id="vHost" class="dark" hidden>
- <div class="htop"><span class="t" id="hTitle"></span><span class="tools"><button id="hMute" type="button" aria-pressed="false">🔊 Music 音樂</button><button id="hEnd" type="button">End game 結束</button></span></div>
+ <div class="htop"><span class="t" id="hTitle"></span><span class="tools"><span class="bots"><label for="botN">🤖 Test bots 測試機器人</label><input id="botN" type="number" min="1" max="40" value="10" aria-label="Number of bots"><button id="botAdd" type="button">Add 加入</button><button id="botDel" type="button" hidden>Remove 移除 (<span id="botCt">0</span>)</button></span><button id="hMute" type="button" aria-pressed="false">🔊 Music 音樂</button><button id="hEnd" type="button">End game 結束</button></span></div>
  <div id="hMain"></div>
 </section>
 
@@ -551,7 +553,7 @@ function final(){
 $('#hEnd').addEventListener('click',e=>{
  const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to end 再按一次結束';setTimeout(()=>{delete b.dataset.arm;b.textContent='End game 結束'},3000);return}
  delete b.dataset.arm;b.textContent='End game 結束';
- music(null);clearInterval(window.__ping);
+ music(null);clearInterval(window.__ping);removeBots();
  if(H){clearInterval(H.iv);for(const p of H.players.values())send(p,{t:'bye'});setTimeout(()=>{try{H.net.close()}catch(e){}H=null},300)}
  show('vEdit');renderEditor()});
 document.addEventListener('keydown',e=>{if(!H||$('#vHost').hidden||e.target.closest('input,textarea'))return;if(e.key==='Enter'||e.key===' '){const b=$('#hNext')||$('#hStart');if(b&&!b.disabled&&document.activeElement!==b){e.preventDefault();b.click()}}});
@@ -633,6 +635,38 @@ function pPick(a,ok){
  for(const b of VP.querySelectorAll('.pb')){const on=+b.dataset.a===a;b.classList.toggle('picked',on);b.classList.toggle('other',!on);b.setAttribute('aria-pressed',on)}
  const n=$('#pNote');if(n)n.innerHTML=`${SH[a]} picked 已選${ok?' ✓':'…'} · <b>tap another to change 點其他選項可改答案</b>`;
 }
+
+/* ---------- test bots: fake players that join through the real connection path ---------- */
+const BOTS=[];
+const botCount=()=>{$('#botCt').textContent=BOTS.length;$('#botDel').hidden=!BOTS.length};
+function addBots(n){
+ if(!H||!H.ready){toast('Wait for the PIN to appear first 請等 PIN 出現');return}
+ const start=BOTS.length;
+ for(let k=1;k<=n;k++){
+  const i=start+k,name='🤖Bot'+String(i).padStart(2,'0'),b={name,timers:[]};BOTS.push(b);
+  setTimeout(()=>{ if(!BOTS.includes(b)||!H)return;
+   b.net=playerNet(H.pin,{
+    open:c=>{b.c=c;c.on('data',d=>{
+     if(d.t!=='q'||d.mine!=null)return;
+     const pick=()=>Math.floor(Math.random()*d.opts.length);
+     const at=Math.min(1000+Math.random()*7000,Math.max(300,d.left-800));
+     b.timers.push(setTimeout(()=>{try{c.send({t:'ans',i:d.i,a:pick()})}catch(e){}},at));
+     if(Math.random()<.2)b.timers.push(setTimeout(()=>{try{c.send({t:'ans',i:d.i,a:pick()})}catch(e){}},Math.min(at+1500,Math.max(400,d.left-300))));
+    });c.send({t:'join',name,tok:'bot-'+name})},
+    fail:m=>{toast(name+' could not join ('+m+')')},
+    close:()=>{}
+   });
+  },(k-1)*200);
+ }
+ botCount();toast(`Adding ${n} bots… 機器人加入中`);
+}
+function removeBots(){
+ for(const b of BOTS.splice(0)){b.timers.forEach(clearTimeout);try{b.net&&b.net.close()}catch(e){}
+  if(H){const p=H.players.get(b.name.toLowerCase());if(p){try{p.conn&&p.conn.close()}catch(e){}H.players.delete(b.name.toLowerCase())}}}
+ botCount();refresh();
+}
+$('#botAdd').addEventListener('click',()=>addBots(Math.min(40,Math.max(1,+$('#botN').value||10))));
+$('#botDel').addEventListener('click',()=>{removeBots();toast('Bots removed 已移除機器人')});
 
 /* ---------- music & sound (Web Audio, host screen only) ---------- */
 const AU={ctx:null,mute:false,timer:null,song:null,step:0,next:0,name:null};
