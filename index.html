@@ -157,7 +157,15 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
 .neterr{background:#ffd8de;color:#7d0b1e;padding:10px 14px;border-radius:12px;margin-bottom:10px}
 .qtop{display:flex;align-items:center;gap:16px;margin-bottom:12px}
 .qnum{font-family:Outfit;font-weight:700;font-size:22px;opacity:.85}
-.timer{width:92px;height:92px;border-radius:50%;background:#fff;color:var(--deep);display:grid;place-items:center;font-family:Outfit;font-weight:800;font-size:40px;flex:none;margin-left:auto}
+.timer{--p:100;width:clamp(120px,13vw,180px);height:clamp(120px,13vw,180px);border-radius:50%;background:conic-gradient(#ffd84d calc(var(--p)*1%),rgba(255,255,255,.18) 0);display:grid;place-items:center;flex:none;margin-left:auto;position:relative}
+.timer::before{content:"";position:absolute;inset:12px;border-radius:50%;background:#fff}
+.timer span{position:relative;font-family:Outfit;font-weight:800;font-size:clamp(60px,7.5vw,104px);line-height:1;color:var(--deep)}
+.timer.hot{background:conic-gradient(#ff3b5c calc(var(--p)*1%),rgba(255,255,255,.18) 0);animation:pulse .5s ease-in-out infinite alternate}
+.timer.hot span{color:#d1123a}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+.tline{height:10px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden;margin:-4px 0 12px}
+.tline i{display:block;height:100%;width:100%;background:#ffd84d;transition:width .2s linear}
+.tline.hot i{background:#ff3b5c}
 .ansd{text-align:center;font-family:Outfit;font-weight:700;font-size:18px;line-height:1.1}
 .ansd b{display:block;font-size:40px}
 .qtext{background:#fff;color:var(--ink);border-radius:18px;padding:22px;text-align:center;font-weight:800;font-size:clamp(26px,3.6vw,48px);line-height:1.2;margin-bottom:16px}
@@ -522,13 +530,14 @@ function startQ(i){
  for(const p of H.players.values())send(p,qMsg(p));
  const q=H.qs[i],n=live().length;
  $('#hMain').innerHTML=`<div class="qtop"><span class="qnum">Question ${i+1} / ${H.qs.length}</span>
-  <div class="ansd" style="margin-left:auto"><b id="hAns">0</b>of ${n} answered 已作答</div><div class="timer" id="hTimer" style="margin-left:0">${H.g.time}</div></div>
+  <div class="ansd" style="margin-left:auto"><b id="hAns">0</b>of ${n} answered 已作答</div><div class="timer" id="hTimer" style="margin-left:0" role="timer" aria-label="Seconds left"><span id="hSec">${H.g.time}</span></div></div>
+  <div class="tline" id="hLine"><i></i></div>
   <div class="qtext">${esc(q.q)}</div>
   <div class="grid4">${q.opts.map((o,j)=>`<div class="ob c${j}"><span class="sh">${SH[j]}</span><span>${esc(o)}</span></div>`).join('')}</div>
   <div class="hbtn"><button id="hSkip" type="button">Show answer now 直接公布</button></div>`;
  $('#hSkip').addEventListener('click',reveal);
  clearInterval(H.iv);
- H.iv=setInterval(()=>{const left=Math.ceil((H.g.time*1000-(Date.now()-H.t0))/1000);const t=$('#hTimer');if(t)t.textContent=Math.max(0,left);if(left<=5&&left>0&&H.tick!==left){H.tick=left;sfx('tick')}if(left<=0)reveal()},200);
+ H.iv=setInterval(()=>{const left=Math.ceil((H.g.time*1000-(Date.now()-H.t0))/1000);const t=$('#hTimer'),ms=H.g.time*1000-(Date.now()-H.t0),pc=Math.max(0,ms/(H.g.time*10)),ln=$('#hLine');if(t){$('#hSec').textContent=Math.max(0,left);t.style.setProperty('--p',pc);t.classList.toggle('hot',left<=5)}if(ln){ln.firstElementChild.style.width=pc+'%';ln.classList.toggle('hot',left<=5)}if(left<=5&&left>0&&H.tick!==left){H.tick=left;sfx('tick')}if(left<=0)reveal()},200);
 }
 const ptsFor=ms=>Math.round(1000*(1-Math.min(ms,H.g.time*1000)/(H.g.time*2000)));
 const resMsg=p=>({t:'res',ok:p.last.ok,pts:p.last.pts,answered:p.last.answered,ms:p.last.ms,score:p.score,rank:rankOf(p),total:H.players.size,right:H.qs[H.cur].opts[H.qs[H.cur].c]});
