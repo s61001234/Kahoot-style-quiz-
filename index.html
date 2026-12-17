@@ -197,6 +197,11 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
 .pb{border-radius:16px;color:#fff;font-weight:700;font-size:17px;line-height:1.25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;min-height:120px;text-align:center}
 .pb .sh{font-size:36px}
 #vPlay.ok{background:#1f7a10}#vPlay.no{background:#a3122b}
+.pnote{text-align:center;margin:0 0 10px;font-size:15px;min-height:22px}
+.pb{transition:opacity .15s,transform .15s}
+.pb.other{opacity:.35}
+.pb.picked{outline:5px solid #fff;outline-offset:-5px;transform:scale(1.02)}
+.pb.picked::after{content:"✓";font-size:26px}
 .pban{position:fixed;left:50%;top:10px;transform:translateX(-50%);background:#17122a;color:#fff;padding:8px 16px;border-radius:99px;font-weight:700;z-index:40;font-size:15px}
 .pms{font-size:16px;opacity:.85}
 </style>
@@ -462,16 +467,18 @@ function onMsg(c,d){
  }
  const p=c._p;if(!p)return;
  if(d.t==='ans'){
-  if(H.phase!=='q'||d.i!==H.cur||p.ans[H.cur])return;
+  if(H.phase!=='q'||d.i!==H.cur)return;
   const a=d.a|0;if(a<0||a>=H.qs[H.cur].opts.length)return;
-  p.ans[H.cur]={a,ms:Date.now()-H.t0};send(p,{t:'locked'});
+  const prev=p.ans[H.cur];if(prev&&prev.a===a)return;
+  p.ans[H.cur]={a,ms:Date.now()-H.t0,n:(prev?prev.n+1:0)};send(p,{t:'locked',a});
   refresh();
-  if(live().every(x=>x.ans[H.cur]))reveal();
+  /* everyone answered: wait 3 s so anyone can still switch, then reveal */
+  clearTimeout(H.grace);if(live().every(x=>x.ans[H.cur])){const q=H.cur;H.grace=setTimeout(()=>{if(H&&H.phase==='q'&&H.cur===q)reveal()},3000)}
  }
 }
-const qMsg=()=>{const q=H.qs[H.cur];return{t:'q',i:H.cur,n:H.qs.length,q:q.q,opts:q.opts,left:Math.max(0,H.g.time*1000-(Date.now()-H.t0)),time:H.g.time*1000}};
+const qMsg=p=>{const q=H.qs[H.cur],m=p&&p.ans[H.cur];return{t:'q',i:H.cur,n:H.qs.length,q:q.q,opts:q.opts,left:Math.max(0,H.g.time*1000-(Date.now()-H.t0)),time:H.g.time*1000,mine:m?m.a:null}};
 function sync(p){
- if(H.phase==='q')send(p,p.ans[H.cur]?{t:'locked'}:qMsg());
+ if(H.phase==='q')send(p,qMsg(p));
  else if((H.phase==='reveal'||H.phase==='board')&&p.last)send(p,resMsg(p));
  else if(H.phase==='final')send(p,finMsg(p));
  else send(p,{t:'wait',score:p.score});
@@ -494,14 +501,14 @@ function renderLobby(){
    <div class="count"><span id="hCount">${ps.filter(p=>p.conn).length}</span> players joined 位已加入</div>
    <div class="chips">${ps.slice().reverse().map(p=>`<span class="chip k${p.k}${p.isNew?'':' old'}${p.conn?'':' off'}">${esc(p.name)}</span>`).join('')}</div>
    <button class="go" id="hStart" type="button"${H.ready&&ps.length?'':' disabled'}>Start ▶ 開始 (${H.qs.length} Q)</button>
-   <p class="rule">Scoring 計分: right answer = 500 to 1000 pts, faster = more. Instant = 1000, at the buzzer = 500, wrong = 0. 答對 500–1000 分，越快越高，答錯 0 分。</p></div>
+   <p class="rule">Scoring 計分: right answer = 500 to 1000 pts, faster = more. Instant = 1000, at the buzzer = 500, wrong = 0. You can change your answer until time runs out; your last tap counts. 答對 500–1000 分，越快越高，答錯 0 分；時間到前可改答案，以最後一次為準。</p></div>
  </div>`;
  $('#hStart').addEventListener('click',()=>startQ(0));
 }
 function startQ(i){
  H.cur=i;H.phase='q';H.t0=Date.now();H.tick=-1;
  music(H.music==='off'?null:'think');
- for(const p of H.players.values())send(p,qMsg());
+ for(const p of H.players.values())send(p,qMsg(p));
  const q=H.qs[i],n=live().length;
  $('#hMain').innerHTML=`<div class="qtop"><span class="qnum">Question ${i+1} / ${H.qs.length}</span>
   <div class="ansd" style="margin-left:auto"><b id="hAns">0</b>of ${n} answered 已作答</div><div class="timer" id="hTimer" style="margin-left:0">${H.g.time}</div></div>
@@ -598,15 +605,18 @@ function pMsg(d){
  case 'ping':break;
  case 'hi':P.joined=true;P.ended=false;P.busy=false;P.retry=0;ban(false);P.score=d.score;P.name=d.name;break;
  case 'wait':P.score=d.score;pset(`${pbar()}<div class="pmsg"><div class="big">You're in! 加入成功</div><p>See your name on the screen?<br>看看大螢幕上有沒有你的名字</p></div>`);break;
- case 'q':{
-  const end=Date.now()+d.left;
+ case 'q':{P.pick=null;
+  const end=Date.now()+d.left;P.q=d;
   pset(`${pbar()}<div class="pq">${d.i+1}/${d.n} · ${esc(d.q)}</div><div class="tbar"><i id="pT"></i></div>
-   <div class="pgrid">${d.opts.map((o,j)=>`<button type="button" class="pb c${j}" data-a="${j}"><span class="sh">${SH[j]}</span>${esc(o)}</button>`).join('')}</div>`);
+   <p class="pnote" id="pNote">Tap your answer 請選答案</p>
+   <div class="pgrid">${d.opts.map((o,j)=>`<button type="button" class="pb c${j}" data-a="${j}" aria-pressed="false"><span class="sh">${SH[j]}</span>${esc(o)}</button>`).join('')}</div>`);
   P.iv=setInterval(()=>{const t=$('#pT');if(t)t.style.width=Math.max(0,(end-Date.now())/d.time*100)+'%'},200);
-  VP.querySelector('.pgrid').addEventListener('click',e=>{const b=e.target.closest('.pb');if(!b||!P.conn)return;
-   try{P.conn.send({t:'ans',i:d.i,a:+b.dataset.a})}catch(e){}pLocked()});
+  if(d.mine!=null)pPick(d.mine,true);
+  VP.querySelector('.pgrid').addEventListener('click',e=>{const b=e.target.closest('.pb');if(!b)return;const a=+b.dataset.a;
+   if(P.pick===a)return;
+   try{P.conn&&P.conn.send({t:'ans',i:d.i,a})}catch(e){}pPick(a,false)});
   break}
- case 'locked':pLocked();break;
+ case 'locked':if(P.q)pPick(d.a,true);break;
  case 'res':P.score=d.score;
   pset(`${pbar()}<div class="pmsg"><div class="big">${d.ok?'Correct! 答對了':d.answered?'Not this time 答錯了':"Time's up 時間到"}</div>
    <p style="font-size:34px;font-family:Outfit;font-weight:800;margin-bottom:0">${d.ok?'+'+d.pts:'+0'}</p>
@@ -618,7 +628,11 @@ function pMsg(d){
  case 'bye':ban(false);P.ended=true;P.joined=false;try{P.net.close()}catch(e){}pJoinView('The host ended the game 主持人已結束遊戲');break;
  }
 }
-function pLocked(){pset(`${pbar()}<div class="pmsg"><div class="big">⏳</div><p>Answer locked in. Wait for the others 已作答，等其他人</p></div>`)}
+function pPick(a,ok){
+ P.pick=a;
+ for(const b of VP.querySelectorAll('.pb')){const on=+b.dataset.a===a;b.classList.toggle('picked',on);b.classList.toggle('other',!on);b.setAttribute('aria-pressed',on)}
+ const n=$('#pNote');if(n)n.innerHTML=`${SH[a]} picked 已選${ok?' ✓':'…'} · <b>tap another to change 點其他選項可改答案</b>`;
+}
 
 /* ---------- music & sound (Web Audio, host screen only) ---------- */
 const AU={ctx:null,mute:false,timer:null,song:null,step:0,next:0,name:null};
