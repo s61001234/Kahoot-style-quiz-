@@ -215,6 +215,19 @@ const SH=['▲','◆','●','■'];
 const PRM=new URLSearchParams(location.search);
 const LOCAL=PRM.has('local');
 const PREFIX='quiznight-v1-';
+/* Relay servers (Metered free plan, label "quiznight"). Phones that can't connect directly go through these. */
+const MU='0c946e65f524492d9d302ce5',MC='6S4kphtsUg9Lvowv';
+const ICE=[
+ {urls:'stun:stun.relay.metered.ca:80'},
+ {urls:'stun:stun.l.google.com:19302'},
+ {urls:'turn:global.relay.metered.ca:80',username:MU,credential:MC},
+ {urls:'turn:global.relay.metered.ca:80?transport=tcp',username:MU,credential:MC},
+ {urls:'turn:global.relay.metered.ca:443',username:MU,credential:MC},
+ {urls:'turns:global.relay.metered.ca:443?transport=tcp',username:MU,credential:MC},
+ {urls:'turn:standard.relay.metered.ca:80',username:MU,credential:MC},
+ {urls:'turns:standard.relay.metered.ca:443?transport=tcp',username:MU,credential:MC}
+];
+const PEEROPT={config:{iceServers:ICE}};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
 const show=id=>{for(const s of ['vEdit','vHost','vPlay'])$('#'+s).hidden=s!==id;scrollTo(0,0)};
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -370,7 +383,7 @@ function hostNet(pin,cb){
   setTimeout(cb.open,10);return{close(){bc.close()}};
  }
  if(!window.Peer){setTimeout(()=>cb.error({type:'lib'}),10);return{close(){}}}
- const peer=new Peer(PREFIX+pin);
+ const peer=new Peer(PREFIX+pin,PEEROPT);
  peer.on('open',cb.open);
  peer.on('connection',c=>c.on('open',()=>cb.conn(c)));
  peer.on('error',e=>cb.error(e));
@@ -390,13 +403,13 @@ function playerNet(pin,cb0){
   return{close(){dead=true;try{c.close()}catch(e){}}};
  }
  if(!window.Peer){setTimeout(()=>cb.fail('net'),10);return{close(){}}}
- const peer=new Peer();let sig=false;
+ const peer=new Peer(undefined,PEEROPT);let sig=false;
  peer.on('open',()=>{sig=true;const c=peer.connect(PREFIX+pin,{reliable:true});
   c.on('open',()=>{done=true;cb.open(c)});c.on('close',()=>{if(done)cb.close()});c.on('error',()=>{if(done)cb.close()})});
  /* after joining, signaling-server hiccups don't affect the game link: just reconnect quietly */
  peer.on('error',e=>{if(!done){done=true;cb.fail(e.type==='peer-unavailable'?'notfound':sig?'p2p:'+e.type:'server:'+e.type)}});
  peer.on('disconnected',()=>{try{if(!peer.destroyed&&!dead)peer.reconnect()}catch(e){}});
- setTimeout(()=>{if(!done){done=true;dead=true;peer.destroy();cb0.fail(sig?'p2p:timeout':'server:timeout')}},15000);
+ setTimeout(()=>{if(!done){done=true;dead=true;peer.destroy();cb0.fail(sig?'p2p:timeout':'server:timeout')}},20000);
  return{close(){dead=true;try{peer.destroy()}catch(e){}}};
 }
 
