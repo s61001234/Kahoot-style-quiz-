@@ -149,8 +149,10 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
 @keyframes pop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
 .rule{font-size:15px;opacity:.75;margin-top:14px}
 .htop .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
-.bots{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.08);border-radius:12px;padding:4px 6px 4px 12px;font-weight:600;font-size:15px}
-.bots input{width:64px;padding:8px;background:rgba(255,255,255,.95);border:0;text-align:center}
+.bots{display:flex;gap:8px;align-items:center;background:#ffd84d;color:#2a1458;border-radius:14px;padding:6px 6px 6px 14px;font-weight:800;font-size:17px;box-shadow:0 0 0 3px rgba(255,216,77,.35)}
+.bots input{width:70px;padding:8px;background:#fff;border:2px solid #2a1458;text-align:center;font-weight:800;font-size:18px}
+.htop .bots button{background:#2a1458;color:#fff}
+.htop .bots #botDel{background:#fff;color:#9b1029}
 .go{font-size:22px;padding:14px 30px;background:#fff;color:var(--deep)}
 .neterr{background:#ffd8de;color:#7d0b1e;padding:10px 14px;border-radius:12px;margin-bottom:10px}
 .qtop{display:flex;align-items:center;gap:16px;margin-bottom:12px}
@@ -180,7 +182,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
 .pod .pt{font-family:Outfit;font-weight:700;font-size:18px;color:var(--muted)}
 </style>
 <section id="vHost" class="dark" hidden>
- <div class="htop"><span class="t" id="hTitle"></span><span class="tools"><span class="bots"><label for="botN">🤖 Test bots 測試機器人</label><input id="botN" type="number" min="1" max="40" value="10" aria-label="Number of bots"><button id="botAdd" type="button">Add 加入</button><button id="botDel" type="button" hidden>Remove 移除 (<span id="botCt">0</span>)</button></span><button id="hMute" type="button" aria-pressed="false">🔊 Music 音樂</button><button id="hEnd" type="button">End game 結束</button></span></div>
+ <div class="htop"><span class="t" id="hTitle"></span><span class="tools"><span class="bots"><label for="botN">🤖 Test bots 測試機器人</label><input id="botN" type="number" min="0" max="40" value="0" aria-label="Number of test bots to add"><button id="botAdd" type="button">+ Add bots 加入機器人</button><button id="botDel" type="button" hidden>Remove 移除 (<span id="botCt">0</span>)</button></span><button id="hMute" type="button" aria-pressed="false">🔊 Music 音樂</button><button id="hEnd" type="button">End game 結束</button></span></div>
  <div id="hMain"></div>
 </section>
 
@@ -644,13 +646,20 @@ function pPick(a,ok){
 }
 
 /* ---------- test bots: fake players that join through the real connection path ---------- */
-const BOTS=[];
+const BOTS=[];BOTS.__off=Math.floor(Math.random()*40);
+const BOTNAMES=['BobaBot 珍奶','Mochi 麻糬','Tea Egg 茶葉蛋','Stinky Tofu 臭豆腐','Mango Ice 芒果冰','Rice Cooker 電鍋','Night Market 夜市',
+ 'Scallion Pie 蔥油餅','Hot Pot King 火鍋王','Pineapple Cake 鳳梨酥','Sweet Potato 地瓜','Fried Chicken 鹹酥雞','Durian Fan 榴槤控','Noodle Guy 泡麵哥',
+ 'Gingerbread 薑餅人','Candy Cane 拐杖糖','Jingle Bot 叮噹','Elf on Wi-Fi 精靈','Snowman 雪人阿伯','Rudolph Jr 小魯','Lost Camel 迷路駱駝',
+ 'Sleepy Shepherd 牧羊人','Wise Guy 博士','Red Envelope 紅包','Hallelu-Bot 哈利路亞','Amen Bot 阿們','Choir Bot 詩班',
+ 'Lazy Panda 懶熊貓','Turtle 烏龜','Shy Robot 害羞','Hungry 肚子餓','Nap Time 想睡覺','Low Battery 沒電了','No Wi-Fi 沒網路',
+ 'Guess Master 亂猜王','Lucky Guess 矇對了','Speedy 快手','Karaoke 唱K王','Bubble Tea 波霸','Dumpling 小籠包'];
 const botCount=()=>{$('#botCt').textContent=BOTS.length;$('#botDel').hidden=!BOTS.length};
 function addBots(n){
  if(!H||!H.ready){toast('Wait for the PIN to appear first 請等 PIN 出現');return}
  const start=BOTS.length;
  for(let k=1;k<=n;k++){
-  const i=start+k,name='🤖Bot'+String(i).padStart(2,'0'),b={name,timers:[]};BOTS.push(b);
+  const i=start+k,base=BOTNAMES[(BOTS.__off+i-1)%BOTNAMES.length],round=Math.floor((i-1)/BOTNAMES.length);
+  const name=Array.from('🤖'+base+(round?' '+(round+1):'')).slice(0,20).join(''),b={name,timers:[]};BOTS.push(b);
   setTimeout(()=>{ if(!BOTS.includes(b)||!H)return;
    b.net=playerNet(H.pin,{
     open:c=>{b.c=c;c.on('data',d=>{
@@ -672,7 +681,7 @@ function removeBots(){
   if(H){const p=H.players.get(b.name.toLowerCase());if(p){try{p.conn&&p.conn.close()}catch(e){}H.players.delete(b.name.toLowerCase())}}}
  botCount();refresh();
 }
-$('#botAdd').addEventListener('click',()=>addBots(Math.min(40,Math.max(1,+$('#botN').value||10))));
+$('#botAdd').addEventListener('click',()=>{const n=Math.min(40,Math.max(0,Math.floor(+$('#botN').value||0)));if(!n){toast('Type how many bots first, e.g. 10 先輸入數量，例如 10');$('#botN').focus();return}addBots(n)});
 $('#botDel').addEventListener('click',()=>{removeBots();toast('Bots removed 已移除機器人')});
 
 /* ---------- music & sound (Web Audio, host screen only) ---------- */
