@@ -145,6 +145,8 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
 .chip{padding:8px 18px;border-radius:99px;font-weight:800;font-size:clamp(18px,2.2vw,28px);color:#fff;max-width:100%;overflow-wrap:anywhere;animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
 .chip.k0{background:var(--red)}.chip.k1{background:var(--blue)}.chip.k2{background:var(--yel)}.chip.k3{background:var(--grn)}.chip.k4{background:#8b3fd9}.chip.k5{background:#e0549b}
 .chip.old{animation:none}
+button.chip{border:0;cursor:pointer;min-height:44px;font-family:inherit}
+.chip.arm{background:#fff!important;color:#b4122d;outline:3px solid #ff3b5c}
 .chip.off{opacity:.35}
 @keyframes pop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
 .rule{font-size:15px;opacity:.75;margin-top:14px}
@@ -208,6 +210,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
 .pjoin p{opacity:.85;margin:0 0 18px}
 .pjoin input{text-align:center;font-size:22px;font-weight:700;margin-bottom:12px;border:0;padding:14px}
 .pjoin button{width:100%;font-size:20px;padding:14px;background:#fff;color:var(--deep)}
+.warnbox{background:#ffd84d;color:#2a1458;border-radius:10px;padding:10px;margin-bottom:12px;font-size:15px}
 .pjoin .err{background:#ffd8de;color:#7d0b1e;border-radius:10px;padding:10px;margin-bottom:12px}
 .pjoin a{color:#d8ccff;display:inline-block;margin-top:22px}
 .pmsg{margin:auto;text-align:center;max-width:460px}
@@ -233,8 +236,8 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/qrcode.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -457,9 +460,13 @@ $('#hostBtn').addEventListener('click',()=>{
  if(qs.length<g.qs.length)toast(`Skipping ${g.qs.length-qs.length} unfinished question(s) 略過未完成題目`);
  const play=qs.map(q=>{let idx=q.opts.map((o,i)=>i).filter(i=>q.opts[i].trim());if(g.shuffle)idx=shuffle(idx);return{q:q.q,opts:idx.map(i=>q.opts[i]),c:idx.indexOf(q.c)}});
  H={g,qs:play,pin:newPin(),players:new Map(),phase:'lobby',cur:-1,t0:0,iv:null,net:null,err:'',music:musicOf(g)};
- auInit();clearInterval(window.__ping);window.__ping=setInterval(()=>{if(H)for(const p of H.players.values())send(p,{t:'ping'})},4000);
+ auInit();hostWake();clearInterval(window.__ping);window.__ping=setInterval(()=>{if(H)for(const p of H.players.values())send(p,{t:'ping'})},4000);
  $('#hTitle').textContent=g.title;show('vHost');openHost();
 });
+let hostLock=null;
+function hostWake(){try{navigator.wakeLock?.request('screen').then(l=>hostLock=l).catch(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&H&&!$('#vHost').hidden)hostWake()});
+window.addEventListener('beforeunload',e=>{if(H&&!$('#vHost').hidden&&H.players.size){e.preventDefault();e.returnValue=''}});
 function openHost(){
  renderLobby();
  H.net=hostNet(H.pin,{
@@ -481,6 +488,7 @@ function onMsg(c,d){
   const name=Array.from(String(d.name||'').replace(/\s+/g,' ').trim()).slice(0,20).join('');
   if(!name){c.send({t:'err',m:'name'});return}
   const key=name.toLowerCase();let p=H.players.get(key);
+  if(H.banned&&H.banned.has(d.tok)){c.send({t:'kicked'});return}
   if(p&&p.conn&&p.conn!==c&&p.tok!==d.tok){c.send({t:'err',m:'taken'});return}
   if(!p){p={name,score:0,ans:{},last:null,k:H.players.size%6,isNew:true};H.players.set(key,p);sfx('pop')}
   if(p.conn&&p.conn!==c){try{p.conn.close()}catch(e){}}
@@ -522,11 +530,21 @@ function renderLobby(){
    <div class="pin" id="hPin">${H.ready?esc(H.pin):'······'}</div>${H.ready?qr:'<p>Connecting… 連線中…</p>'}</div>
   <div class="lobr"><h2>${esc(H.g.title)}</h2><p>${esc(H.g.intro)}</p>
    <div class="count"><span id="hCount">${ps.filter(p=>p.conn).length}</span> players joined 位已加入</div>
-   <div class="chips">${ps.slice().reverse().map(p=>`<span class="chip k${p.k}${p.isNew?'':' old'}${p.conn?'':' off'}">${esc(p.name)}</span>`).join('')}</div>
+   <div class="chips" id="hChips">${ps.slice().reverse().map(p=>{const key=p.name.toLowerCase(),arm=H.armKick===key;return `<button type="button" class="chip k${p.k}${p.isNew?'':' old'}${p.conn?'':' off'}${arm?' arm':''}" data-k="${esc(key)}" title="Tap twice to remove 點兩下移除">${arm?'✕ Remove? 移除？':esc(p.name)}</button>`}).join('')}</div>
+   ${ps.length?'<p class="rule" style="margin-top:0">Tap a name twice to remove it 點名字兩下可移除</p>':''}
    <button class="go" id="hStart" type="button"${H.ready&&ps.length?'':' disabled'}>Start ▶ 開始 (${H.qs.length} Q)</button>
    <p class="rule">Scoring 計分: right answer = 500 to 1000 pts, faster = more. Instant = 1000, at the buzzer = 500, wrong = 0. You can change your answer until time runs out; your last tap counts. 答對 500–1000 分，越快越高，答錯 0 分；時間到前可改答案，以最後一次為準。</p></div>
  </div>`;
  $('#hStart').addEventListener('click',()=>startQ(0));
+ $('#hChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const key=b.dataset.k;
+  if(H.armKick!==key){H.armKick=key;clearTimeout(H.armT);H.armT=setTimeout(()=>{H.armKick=null;if(H.phase==='lobby')renderLobby()},3000);renderLobby();return}
+  H.armKick=null;kick(key)});
+}
+function kick(key){
+ const p=H.players.get(key);if(!p)return;
+ (H.banned||(H.banned=new Set())).add(p.tok);send(p,{t:'kicked'});const c=p.conn;setTimeout(()=>{try{c&&c.close()}catch(e){}},300);
+ H.players.delete(key);const bi=BOTS.findIndex(b=>b.name.toLowerCase()===key);if(bi>=0){const[b]=BOTS.splice(bi,1);b.timers.forEach(clearTimeout);try{b.net&&b.net.close()}catch(e){}botCount()}
+ refresh();toast('Removed 已移除: '+p.name);
 }
 function startQ(i){
  H.cur=i;H.phase='q';H.t0=Date.now();H.tick=-1;
@@ -590,6 +608,7 @@ const pbar=()=>`<div class="pbar"><span>${esc(P.name)}</span><span>${P.score??0}
 function pJoinView(err=''){
  P.joined=false;
  pset(`<form class="pjoin" id="pForm"><h1>Join game 加入遊戲</h1><p>Type the PIN on the big screen 輸入大螢幕上的 PIN</p>
+  ${NORTC?'<div class="err" role="alert">This browser can\'t join live games. Open this link in Safari or Chrome. 這個瀏覽器無法連線，請用 Safari 或 Chrome 開啟此連結。</div>':INAPP?'<div class="warnbox">In WeChat or another app? Tap ··· (top right) → <b>Open in browser</b> for the best connection. 在微信裡？請點右上角 ··· → <b>在瀏覽器打開</b>，連線最穩。</div>':''}
   ${err?`<div class="err" role="alert">${esc(err)}</div>`:''}
   <input id="pPin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Game PIN" aria-label="Game PIN" value="${esc(P.pin)}">
   <input id="pName" maxlength="40" autocomplete="nickname" placeholder="Nickname 暱稱" aria-label="Nickname" value="${esc(P.name)}">
@@ -622,7 +641,9 @@ function pLost(){
 }
 /* watchdog: host pings every 4s; if silent 12s, reconnect. Also reconnect right away when the phone wakes up */
 setInterval(()=>{if(P.joined&&!P.ended&&P.conn&&Date.now()-P.last>12000){P.conn=null;P.busy=false;pLost()}},3000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&P.joined&&!P.ended&&(!P.conn||Date.now()-P.last>6000)){P.busy=false;P.retry=0;pLost()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(P.joined&&!P.ended){try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}}if(P.joined&&!P.ended&&(!P.conn||Date.now()-P.last>6000)){P.busy=false;P.retry=0;pLost()}});
+const INAPP=/MicroMessenger|WeChat|FBAN|FBAV|Instagram|Line\/|LinkedInApp/i.test(navigator.userAgent);
+const NORTC=!window.RTCPeerConnection;
 function pMsg(d){
  switch(d.t){
  case 'err':ban(false);P.joined=false;try{P.net.close()}catch(e){}pJoinView(d.m==='taken'?'That nickname is taken. Pick another 這個暱稱已有人用':'Please type a nickname 請輸入暱稱');break;
@@ -649,6 +670,7 @@ function pMsg(d){
    <p>Rank 排名 #${d.rank} of ${d.total} · ${d.score} pts</p></div>`,d.ok?'ok':'no');break;
  case 'final':P.score=d.score;P.ended=true;
   pset(`${pbar()}<div class="pmsg"><div class="big">${d.rank<=3?['🥇','🥈','🥉'][d.rank-1]:'🎉'} #${d.rank}</div><p>of ${d.total} players 位玩家<br><b style="font-size:28px">${d.score} pts</b></p><p>Thanks for playing! 謝謝參加！</p></div>`);break;
+ case 'kicked':ban(false);P.ended=true;P.joined=false;try{P.net.close()}catch(e){}pJoinView('The host removed you from this game 主持人已將你移出遊戲');break;
  case 'bye':ban(false);P.ended=true;P.joined=false;try{P.net.close()}catch(e){}pJoinView('The host ended the game 主持人已結束遊戲');break;
  }
 }
