@@ -63,8 +63,15 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
 .opt{display:flex;align-items:center;gap:8px;border-radius:10px;padding:4px 4px 4px 10px;color:#fff}
 .opt .sh{font-size:18px;width:20px;text-align:center}
 .opt input[type=text]{border:0}
-.opt label{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600;white-space:nowrap;padding:0 6px;min-height:44px}
-.opt input[type=radio]{width:20px;height:20px;accent-color:#fff}
+.opt label{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;white-space:nowrap;padding:0 10px;min-height:40px;border-radius:99px;cursor:pointer;border:2px dashed rgba(255,255,255,.75);color:#fff;flex:none}
+.opt label::after{content:"✓"}
+.opt:not(.is-c) label{width:40px;padding:0;font-size:18px}
+.opt input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
+.opt:focus-within label{outline:3px solid #f5b700;outline-offset:2px}
+.opt.is-c{outline:4px solid #12a150;outline-offset:2px}
+.opt.is-c label{background:#fff;color:#12793c;border:2px solid #fff}
+.opt.is-c label::after{content:"✅ 正確 Correct"}
+.opt:not(.is-c){opacity:.8}
 .c0{background:var(--red)}.c1{background:var(--blue)}.c2{background:var(--yel)}.c3{background:var(--grn)}
 #addQ{width:100%;padding:16px;border:2px dashed var(--line);background:transparent;color:var(--acc)}
 </style>
@@ -318,7 +325,7 @@ function renderEditor(){
    <button type="button" data-a="dn" aria-label="Move down 下移"${i<g.qs.length-1?'':' disabled'}>↓</button>
    <button type="button" data-a="del" class="warn" aria-label="Delete question 刪除題目">✕</button></div>
   <textarea rows="2" data-f="q" maxlength="200" placeholder="Question 題目" aria-label="Question ${i+1}">${esc(q.q)}</textarea>
-  <div class="opts">${q.opts.map((o,j)=>`<div class="opt c${j}"><span class="sh">${SH[j]}</span><input type="text" data-f="o${j}" maxlength="90" value="${esc(o)}" placeholder="Option ${j+1}${j>1?' (optional 可留空)':''}" aria-label="Question ${i+1} option ${j+1}"><label><input type="radio" name="c${i}" data-f="c" value="${j}"${q.c===j?' checked':''}>✓ correct</label></div>`).join('')}</div>
+  <div class="opts">${q.opts.map((o,j)=>`<div class="opt c${j}${q.c===j?' is-c':''}"><span class="sh">${SH[j]}</span><input type="text" data-f="o${j}" maxlength="90" value="${esc(o)}" placeholder="Option ${j+1}${j>1?' (optional 可留空)':''}" aria-label="Question ${i+1} option ${j+1}"><label title="Mark as the correct answer"><input type="radio" name="c${i}" data-f="c" value="${j}"${q.c===j?' checked':''} aria-label="Option ${j+1} is the correct answer"></label></div>`).join('')}</div>
  </div>`).join('');
  stat();
 }
@@ -343,7 +350,7 @@ $('#gDel').addEventListener('click',e=>{
  LIB.games=LIB.games.filter(g=>g.id!==LIB.cur);if(!LIB.games.length)LIB.games=[structuredClone(XMAS)];LIB.cur=LIB.games[0].id;save();renderEditor();toast('Deleted 已刪除')});
 $('#qList').addEventListener('input',e=>{
  const f=e.target.dataset.f,box=e.target.closest('.q');if(!f||!box)return;const q=cur().qs[+box.dataset.i];
- if(f==='q')q.q=e.target.value;else if(f==='c')q.c=+e.target.value;else q.opts[+f.slice(1)]=e.target.value;touch()});
+ if(f==='q')q.q=e.target.value;else if(f==='c'){q.c=+e.target.value;box.querySelectorAll('.opt').forEach((o,j)=>o.classList.toggle('is-c',j===q.c))}else q.opts[+f.slice(1)]=e.target.value;touch()});
 $('#qList').addEventListener('click',e=>{
  const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.closest('.q').dataset.i,qs=cur().qs,a=b.dataset.a;
  if(a==='del'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Delete?';setTimeout(()=>{delete b.dataset.arm;b.textContent='✕'},2500);return}qs.splice(i,1)}
