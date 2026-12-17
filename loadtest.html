@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz Night bot test</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;margin:16px;background:#f5f3fa;color:#1d1630}h1{margin:0 0 6px}#st{font-weight:700;margin:8px 0}pre{background:#111;color:#eee;padding:10px;border-radius:8px;max-height:60vh;overflow:auto;font-size:13px}input,button{font:inherit;padding:8px 10px}</style>
+</head><body>
+<h1>Quiz Night bot test</h1>
+<p>Bots join a live game, answer each question after a random 1–8 seconds, and report what happened. Open with ?pin=123456&amp;n=20 or use the form.</p>
+<form id="f">PIN <input id="pin" size="7"> Bots <input id="n" size="3" value="20"> <button>Run</button> <button type="button" id="stop">Stop</button></form>
+<div id="st">Idle</div><pre id="log"></pre>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const PREFIX='quiznight-v1-';
+const MU='0c946e65f524492d9d302ce5',MC='6S4kphtsUg9Lvowv';
+const ICE=[{urls:'stun:stun.relay.metered.ca:80'},{urls:'stun:stun.l.google.com:19302'},
+ {urls:'turn:global.relay.metered.ca:80',username:MU,credential:MC},{urls:'turn:global.relay.metered.ca:80?transport=tcp',username:MU,credential:MC},
+ {urls:'turn:global.relay.metered.ca:443',username:MU,credential:MC},{urls:'turns:global.relay.metered.ca:443?transport=tcp',username:MU,credential:MC}];
+const $=s=>document.querySelector(s),P=new URLSearchParams(location.search);
+$('#pin').value=P.get('pin')||'';$('#n').value=P.get('n')||20;
+const S={joined:0,failed:0,answers:0,results:0,correct:0,finals:0,drops:0,joinMs:[],relay:0,direct:0};
+let bots=[],t0=0;
+const log=m=>{const l=$('#log');l.textContent+=`[${((Date.now()-t0)/1000).toFixed(1)}s] ${m}\n`;l.scrollTop=1e9};
+const stat=()=>{const j=S.joinMs.slice().sort((a,b)=>a-b);const med=j.length?(j[j.length>>1]/1000).toFixed(1):'-';
+ $('#st').textContent=`Joined ${S.joined}/${bots.length} · failed ${S.failed} · answers ${S.answers} · results ${S.results} (correct ${S.correct}) · finals ${S.finals} · drops ${S.drops} · median join ${med}s · via relay ${S.relay} / direct ${S.direct}`};
+window.__stats=S;
+async function route(conn){try{const pc=conn.peerConnection;if(!pc)return;const st=await pc.getStats();let pair;st.forEach(r=>{if(r.type==='candidate-pair'&&r.state==='succeeded'&&(r.nominated||r.selected))pair=r});if(!pair)return;const loc=st.get(pair.localCandidateId),rem=st.get(pair.remoteCandidateId);if((loc&&loc.candidateType==='relay')||(rem&&rem.candidateType==='relay'))S.relay++;else S.direct++;stat()}catch(e){}}
+function bot(i,pin){
+ const name='Bot'+String(i).padStart(2,'0'),b={name,ok:false},st=Date.now();
+ const peer=new Peer(undefined,{config:{iceServers:ICE}});b.peer=peer;
+ const fail=w=>{if(b.ok||b.dead)return;b.dead=true;S.failed++;log(`${name} FAILED: ${w}`);stat()};
+ peer.on('open',()=>{const c=peer.connect(PREFIX+pin,{reliable:true});b.c=c;
+  c.on('open',()=>{c.send({t:'join',name,tok:'bot'+i+Math.random()})});
+  c.on('data',d=>{
+   if(d.t==='hi'&&!b.ok){b.ok=true;S.joined++;S.joinMs.push(Date.now()-st);log(`${name} joined`);setTimeout(()=>route(c),1500);stat()}
+   if(d.t==='err')fail('host said '+d.m);
+   if(d.t==='q'){const delay=1000+Math.random()*7000;setTimeout(()=>{try{c.send({t:'ans',i:d.i,a:Math.floor(Math.random()*d.opts.length)});S.answers++;stat()}catch(e){}},Math.min(delay,Math.max(300,d.left-500)))}
+   if(d.t==='res'){S.results++;if(d.ok)S.correct++;stat()}
+   if(d.t==='final'){S.finals++;stat()}
+  });
+  c.on('close',()=>{if(b.ok&&!b.stopped){S.drops++;log(`${name} dropped`);stat()}});
+ });
+ peer.on('error',e=>fail(e.type));
+ setTimeout(()=>{if(!b.ok)fail('timeout 20s')},20000);
+ return b;
+}
+$('#f').addEventListener('submit',e=>{e.preventDefault();const pin=$('#pin').value.replace(/\D/g,''),n=Math.min(40,Math.max(1,+$('#n').value||20));
+ if(pin.length!==6){$('#st').textContent='PIN must be 6 digits';return}
+ t0=Date.now();$('#log').textContent='';Object.assign(S,{joined:0,failed:0,answers:0,results:0,correct:0,finals:0,drops:0,joinMs:[],relay:0,direct:0});
+ bots=[];for(let i=1;i<=n;i++)setTimeout(()=>{bots.push(bot(i,pin));stat()},i*250);log(`Launching ${n} bots for PIN ${pin}`)});
+$('#stop').addEventListener('click',()=>{for(const b of bots){b.stopped=true;try{b.peer.destroy()}catch(e){}}log('Stopped');});
+if(P.get('pin')&&P.has('auto'))$('#f').requestSubmit();
+}
+</script>
+</body></html>
