@@ -390,13 +390,13 @@ function playerNet(pin,cb0){
   return{close(){dead=true;try{c.close()}catch(e){}}};
  }
  if(!window.Peer){setTimeout(()=>cb.fail('net'),10);return{close(){}}}
- const peer=new Peer();
- peer.on('open',()=>{const c=peer.connect(PREFIX+pin,{reliable:true});
+ const peer=new Peer();let sig=false;
+ peer.on('open',()=>{sig=true;const c=peer.connect(PREFIX+pin,{reliable:true});
   c.on('open',()=>{done=true;cb.open(c)});c.on('close',()=>{if(done)cb.close()});c.on('error',()=>{if(done)cb.close()})});
  /* after joining, signaling-server hiccups don't affect the game link: just reconnect quietly */
- peer.on('error',e=>{if(!done){done=true;cb.fail(e.type==='peer-unavailable'?'notfound':'net')}});
+ peer.on('error',e=>{if(!done){done=true;cb.fail(e.type==='peer-unavailable'?'notfound':sig?'p2p:'+e.type:'server:'+e.type)}});
  peer.on('disconnected',()=>{try{if(!peer.destroyed&&!dead)peer.reconnect()}catch(e){}});
- setTimeout(()=>{if(!done){done=true;dead=true;peer.destroy();cb0.fail('timeout')}},15000);
+ setTimeout(()=>{if(!done){done=true;dead=true;peer.destroy();cb0.fail(sig?'p2p:timeout':'server:timeout')}},15000);
  return{close(){dead=true;try{peer.destroy()}catch(e){}}};
 }
 
@@ -565,7 +565,7 @@ function pConnect(){
  P.busy=true;
  const net=playerNet(P.pin,{
   open:c=>{if(P.net!==net)return;P.conn=c;P.last=Date.now();c.on('data',d=>{if(P.net!==net)return;P.last=Date.now();try{pMsg(d)}catch(e){console.error(e)}});c.send({t:'join',name:P.name,tok:P.tok})},
-  fail:m=>{if(P.net!==net)return;P.busy=false;if(P.joined&&!P.ended)return pLost();pJoinView(m==='notfound'?'No game with that PIN. Check the number 找不到這個 PIN':'Could not connect. Check your internet and try again 無法連線，請檢查網路')},
+  fail:m=>{if(P.net!==net)return;P.busy=false;if(P.joined&&!P.ended)return pLost();pJoinView(m==='notfound'?'No game with that PIN. Check the number, and make sure the host screen is open 找不到這個 PIN，請確認主持畫面開著':m.startsWith('p2p')?`Found the game but could not connect to the host (code B, ${m}) 找到遊戲但連不上主持人`:`Could not reach the game server (code A, ${m}) 連不上遊戲伺服器`)},
   close:()=>{if(P.net!==net)return;P.conn=null;P.busy=false;if(P.joined&&!P.ended)pLost()}
  });
  P.net=net;
