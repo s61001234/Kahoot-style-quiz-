@@ -64,8 +64,9 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
 .opt .sh{font-size:18px;width:20px;text-align:center}
 .opt input[type=text]{border:0}
 .opt label{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;white-space:nowrap;padding:0 10px;min-height:40px;border-radius:99px;cursor:pointer;border:2px dashed rgba(255,255,255,.75);color:#fff;flex:none}
-.opt label::after{content:"✓"}
-.opt:not(.is-c) label{width:40px;padding:0;font-size:18px}
+.opt label::after{content:"錯誤答案"}
+.opt:not(.is-c) label{font-size:13px;opacity:.9}
+.opt:not(.is-c) label:hover{background:rgba(255,255,255,.2)}
 .opt input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
 .opt:focus-within label{outline:3px solid #f5b700;outline-offset:2px}
 .opt.is-c{outline:4px solid #12a150;outline-offset:2px}
@@ -120,6 +121,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
    </div>
   </div>
  </details>
+ <p class="hint" style="margin:4px 2px 0">✅ <b>How to mark the right answer 如何設定正確答案：</b>each question has one green <b>✅ 正確 Correct</b> answer; the others say <b>錯誤答案</b>. Tap <b>錯誤答案</b> on any option to make it the correct one. 點任何選項的「錯誤答案」即可改成正確答案。</p>
  <div id="qList"></div>
  <button id="addQ" type="button">+ Add question 新增題目</button>
 </section>
@@ -271,7 +273,7 @@ qs:[
 ['What do Christians celebrate at Christmas? 基督徒在聖誕節慶祝什麼？',['The birth of Jesus 耶穌的誕生',"Santa's birthday 聖誕老公公生日 😄",'New Year 新年','Winter solstice 冬至']],
 ['In Japan, a popular Christmas dinner is... 在日本，很受歡迎的聖誕大餐是？',['KFC fried chicken 肯德基炸雞','Sushi 壽司','Hot pot 火鍋','Instant noodles 泡麵 😄']],
 ['Who told Mary she would have a baby? 誰告訴馬利亞她將懷孕？',['Angel Gabriel 天使加百列','Angel Michael 天使米迦勒','Joseph 約瑟','Santa Claus 聖誕老公公']],
-['Which fruit do many Chinese speakers give on Christmas Eve? 平安夜很多華人會送什麼水果？',['Apple 蘋果（平安果）','Orange 橘子','Durian 榴槤 😄','Banana 香蕉']],
+['In mainland China, which fruit do people give on Christmas Eve? 在中國大陸，平安夜流行送什麼水果？',['Apple 蘋果（平安果）','Orange 橘子','Durian 榴槤 😄','Banana 香蕉']],
 ['"Immanuel" means... 「以馬內利」的意思是？',['God with us 神與我們同在','King of kings 萬王之王','Prince of Peace 和平的君','Merry Christmas 聖誕快樂']],
 ['Why did Mary and Joseph travel to Bethlehem? 馬利亞和約瑟為何去伯利恆？',['A census 報名上冊（人口登記）','Christmas shopping 聖誕購物 😄','A wedding 參加婚禮','Vacation 度假']],
 ['The "X" in "Xmas" comes from... 「Xmas」的 X 是從哪來的？',['Greek letter for Christ 希臘文「基督」首字母','X marks the spot 藏寶圖記號','Xbox 😄','A typo 打錯字']],
@@ -288,10 +290,10 @@ qs:[
 ['The name "Jesus" means... 「耶穌」這名字的意思是？',['The LORD saves 耶和華是拯救','Son of David 大衛的子孫','Light of the world 世上的光','Little lamb 小羊']],
 ['Which king tried to kill baby Jesus? 哪位王想殺害嬰孩耶穌？',['King Herod 希律王','King David 大衛王','King Solomon 所羅門王','Pharaoh 法老']],
 ["Which animal does the Bible's Christmas story actually mention? 聖經的聖誕故事真的有提到哪種動物？",['Sheep (a flock) 羊群','Donkey 驢子','Camel 駱駝','Reindeer 麋鹿 😄']],
-['What gifts did the wise men bring? 博士們帶了什麼禮物？',['Gold, frankincense, myrrh 黃金、乳香、沒藥','Gold, silver, bronze 金、銀、銅','Gold, incense, red envelopes 黃金、香、紅包 😄','Bread, fish, wine 餅、魚、酒']],
+['What gifts did the wise men bring? 博士們帶了什麼禮物？',['Gold, frankincense, myrrh 黃金、乳香、沒藥','Gold, frankincense, silver 黃金、乳香、白銀','Gold, myrrh, spices 黃金、沒藥、香料','Frankincense, myrrh, honey 乳香、沒藥、蜂蜜']],
 ['Which two Gospels tell the birth of Jesus? 哪兩卷福音書記載耶穌降生？',['Matthew and Luke 馬太和路加','Mark and John 馬可和約翰','Matthew and Mark 馬太和馬可','Luke and Acts 路加和使徒行傳']],
 ['What did the angels sing? 天使們唱什麼？',['Glory to God in the highest 在至高之處榮耀歸與神','Jingle Bells 叮叮噹 😄','Hallelujah, amen 哈利路亞，阿們','Happy birthday 生日快樂']],
-['Where did Joseph take his family to escape? 約瑟帶家人逃到哪裡？',['Egypt 埃及','Rome 羅馬','Babylon 巴比倫','Taiwan 台灣 😄']]
+['Where did Joseph take his family to escape? 約瑟帶家人逃到哪裡？',['Egypt 埃及','Rome 羅馬','Babylon 巴比倫','Seattle 西雅圖 😄']]
 ].map(([q,opts])=>({q,opts,c:0}))};
 
 /* ---------- library storage ---------- */
@@ -299,6 +301,15 @@ let LIB;
 try{LIB=JSON.parse(localStorage.getItem('quiznight.lib'))}catch(e){}
 if(!LIB||!Array.isArray(LIB.games)||!LIB.games.length)LIB={cur:XMAS.id,games:[structuredClone(XMAS)]};
 const save=()=>{try{localStorage.setItem('quiznight.lib',JSON.stringify(LIB))}catch(e){}};
+/* one-time update of the saved Christmas sample: correct answer keys + Dec 17 wording changes */
+(()=>{const g=LIB.games.find(x=>x.id==='xmas2026');if(!g||g.ver>=2)return;
+ const OLD={'Which fruit do many Chinese speakers give on Christmas Eve? 平安夜很多華人會送什麼水果？':4};
+ const byText=new Map(XMAS.qs.map(q=>[q.q,q]));
+ for(const q of g.qs){const t=q.q.trim();const src=byText.get(t)||(OLD[t]!=null?XMAS.qs[OLD[t]]:null)||XMAS.qs.find(x=>x.q.startsWith(t.slice(0,25)));
+  if(src){q.q=src.q;q.opts=src.opts.slice();q.c=0}}
+ g.music=g.music||'xmas';g.ver=2;try{localStorage.setItem('quiznight.lib',JSON.stringify(LIB))}catch(e){}
+ setTimeout(()=>toast('Christmas questions updated: answer keys checked ✓ 聖誕題目已更新，答案已校正'),800);
+})();
 const cur=()=>LIB.games.find(g=>g.id===LIB.cur)||LIB.games[0];
 const blankQ=()=>({q:'',opts:['','','',''],c:0});
 const musicOf=g=>g.music||(g.id==='xmas2026'||/聖誕|christmas|xmas/i.test(g.title)?'xmas':'upbeat');
@@ -342,7 +353,7 @@ function renderEditor(){
    <button type="button" data-a="dn" aria-label="Move down 下移"${i<g.qs.length-1?'':' disabled'}>↓</button>
    <button type="button" data-a="del" class="warn" aria-label="Delete question 刪除題目">✕</button></div>
   <textarea rows="2" data-f="q" maxlength="200" placeholder="Question 題目" aria-label="Question ${i+1}">${esc(q.q)}</textarea>
-  <div class="opts">${q.opts.map((o,j)=>`<div class="opt c${j}${q.c===j?' is-c':''}"><span class="sh">${SH[j]}</span><input type="text" data-f="o${j}" maxlength="90" value="${esc(o)}" placeholder="Option ${j+1}${j>1?' (optional 可留空)':''}" aria-label="Question ${i+1} option ${j+1}"><label title="Mark as the correct answer"><input type="radio" name="c${i}" data-f="c" value="${j}"${q.c===j?' checked':''} aria-label="Option ${j+1} is the correct answer"></label></div>`).join('')}</div>
+  <div class="opts">${q.opts.map((o,j)=>`<div class="opt c${j}${q.c===j?' is-c':''}"><span class="sh">${SH[j]}</span><input type="text" data-f="o${j}" maxlength="90" value="${esc(o)}" placeholder="Option ${j+1}${j>1?' (optional 可留空)':''}" aria-label="Question ${i+1} option ${j+1}"><label title="Tap to make this the correct answer 點一下設為正確答案"><input type="radio" name="c${i}" data-f="c" value="${j}"${q.c===j?' checked':''} aria-label="Option ${j+1} is the correct answer"></label></div>`).join('')}</div>
  </div>`).join('');
  stat();
 }
@@ -566,7 +577,7 @@ const resMsg=p=>({t:'res',ok:p.last.ok,pts:p.last.pts,answered:p.last.answered,m
 function reveal(){
  if(H.phase!=='q')return;clearInterval(H.iv);H.phase='reveal';music(null);sfx('reveal');
  const q=H.qs[H.cur],counts=q.opts.map(()=>0);
- for(const p of H.players.values()){const a=p.ans[H.cur];if(a)counts[a.a]++;const ok=!!a&&a.a===q.c;const pts=ok?ptsFor(a.ms):0;p.score+=pts;p.last={ok,pts,answered:!!a,ms:a?a.ms:null}}
+ for(const p of H.players.values()){const a=p.ans[H.cur];if(a)counts[a.a]++;const ok=!!a&&a.a===q.c;const pts=ok?ptsFor(a.ms):0;p.score+=pts;if(ok)p.right=(p.right||0)+1;p.last={ok,pts,answered:!!a,ms:a?a.ms:null}}
  for(const p of H.players.values())send(p,resMsg(p));
  $('#hMain').innerHTML=`<div class="qtop"><span class="qnum">Question ${H.cur+1} / ${H.qs.length}</span></div>
   <div class="qtext">${esc(q.q)}</div>
@@ -580,6 +591,18 @@ function board(){
   <div class="hbtn"><button id="hNext" type="button">${last?'Final results 最終結果 🏆':'Next question 下一題 →'}</button></div>`;
  $('#hNext').addEventListener('click',()=>last?final():startQ(H.cur+1));$('#hNext').focus();
 }
+const today=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${z(d.getMonth()+1)}-${z(d.getDate())}-${d.getFullYear()}`};
+function resultsRows(){return ranked().map(p=>({rank:rankOf(p),name:p.name,score:p.score,right:p.right||0,bot:p.name.startsWith('🤖')}))}
+function resultsText(){const r=resultsRows(),humans=r.filter(x=>!x.bot).length;
+ return `${H.g.title}\n${today()} · ${H.qs.length} questions · ${r.length} players${r.length-humans?` (${humans} people + ${r.length-humans} bots)`:''}\n\n`+r.map(x=>`#${x.rank}  ${x.name}  ${x.score} pts  (${x.right}/${H.qs.length} correct)`).join('\n')}
+function downloadResults(){
+ const r=resultsRows(),q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const lines=[['Game',H.g.title],['Date',today()],['Questions',H.qs.length],['Players',r.length],[],['Rank','Name','Score','Correct answers','Bot?'],...r.map(x=>[x.rank,x.name,x.score,x.right,x.bot?'yes':''])];
+ const csv='\ufeff'+lines.map(l=>l.map(q).join(',')).join('\r\n');
+ const safe=H.g.title.replace(/[^\p{L}\p{N} _.-]/gu,'').replace(/\s+/g,' ').trim().slice(0,50)||'Quiz';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`${today()} ${safe} Results.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+ toast('Results downloaded 成績已下載');
+}
 const finMsg=p=>({t:'final',rank:rankOf(p),score:p.score,total:H.players.size});
 function final(){
  H.phase='final';music(null);sfx('fanfare');for(const p of H.players.values())send(p,finMsg(p));
@@ -587,8 +610,10 @@ function final(){
  $('#hMain').innerHTML=`<div class="board"><h2>🏆 ${esc(H.g.title)}</h2>
   <div class="podium" style="height:min(46vh,380px)">${pod.map((p,k)=>p?`<div class="pod" style="height:100%;display:flex;flex-direction:column;justify-content:flex-end"><div class="nm">${esc(p.name)}</div><div class="blk" style="height:${h[k]}">${lbl[k]}<span class="pt">${p.score}</span></div></div>`:'').join('')}</div>
   ${r.slice(3,10).map(p=>`<div class="br"><span class="rk">${rankOf(p)}</span><span>${esc(p.name)}</span><span class="sc">${p.score}</span></div>`).join('')}</div>
-  <div class="hbtn" style="gap:10px"><button id="hAgain" type="button">Play again 再玩一次</button></div>`;
- $('#hAgain').addEventListener('click',()=>{for(const p of H.players.values()){p.score=0;p.ans={};p.last=null;send(p,{t:'wait',score:0})}H.phase='lobby';H.cur=-1;renderLobby()});
+  <div class="hbtn" style="gap:10px;flex-wrap:wrap"><button id="hCsv" type="button">⬇ Download results 下載成績 (Excel)</button><button id="hCopy" type="button">📋 Copy results 複製成績</button><button id="hAgain" type="button">Play again 再玩一次</button></div>`;
+ $('#hCsv').addEventListener('click',downloadResults);
+ $('#hCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(resultsText());toast('Results copied 成績已複製')}catch(e){toast('Copy blocked, use Download instead 無法複製，請改用下載')}});
+ $('#hAgain').addEventListener('click',()=>{for(const p of H.players.values()){p.score=0;p.right=0;p.ans={};p.last=null;send(p,{t:'wait',score:0})}H.phase='lobby';H.cur=-1;renderLobby()});
 }
 $('#hEnd').addEventListener('click',e=>{
  const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to end 再按一次結束';setTimeout(()=>{delete b.dataset.arm;b.textContent='End game 結束'},3000);return}
