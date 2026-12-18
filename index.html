@@ -273,7 +273,7 @@ qs:[
 ['What do Christians celebrate at Christmas? 基督徒在聖誕節慶祝什麼？',['The birth of Jesus 耶穌的誕生',"Santa's birthday 聖誕老公公生日 😄",'New Year 新年','Winter solstice 冬至']],
 ['In Japan, a popular Christmas dinner is... 在日本，很受歡迎的聖誕大餐是？',['KFC fried chicken 肯德基炸雞','Sushi 壽司','Hot pot 火鍋','Instant noodles 泡麵 😄']],
 ['Who told Mary she would have a baby? 誰告訴馬利亞她將懷孕？',['Angel Gabriel 天使加百列','Angel Michael 天使米迦勒','Joseph 約瑟','Santa Claus 聖誕老公公']],
-['In mainland China, which fruit do people give on Christmas Eve? 在中國大陸，平安夜流行送什麼水果？',['Apple 蘋果（平安果）','Orange 橘子','Durian 榴槤 😄','Banana 香蕉']],
+['In Taiwan, Dec 25 is also which holiday? 在台灣，12月25日也是什麼紀念日？',['Constitution Day 行憲紀念日','Teachers\' Day 教師節','Lantern Festival 元宵節','Bubble Tea Day 珍奶節 😄']],
 ['"Immanuel" means... 「以馬內利」的意思是？',['God with us 神與我們同在','King of kings 萬王之王','Prince of Peace 和平的君','Merry Christmas 聖誕快樂']],
 ['Why did Mary and Joseph travel to Bethlehem? 馬利亞和約瑟為何去伯利恆？',['A census 報名上冊（人口登記）','Christmas shopping 聖誕購物 😄','A wedding 參加婚禮','Vacation 度假']],
 ['The "X" in "Xmas" comes from... 「Xmas」的 X 是從哪來的？',['Greek letter for Christ 希臘文「基督」首字母','X marks the spot 藏寶圖記號','Xbox 😄','A typo 打錯字']],
@@ -302,12 +302,12 @@ try{LIB=JSON.parse(localStorage.getItem('quiznight.lib'))}catch(e){}
 if(!LIB||!Array.isArray(LIB.games)||!LIB.games.length)LIB={cur:XMAS.id,games:[structuredClone(XMAS)]};
 const save=()=>{try{localStorage.setItem('quiznight.lib',JSON.stringify(LIB))}catch(e){}};
 /* one-time update of the saved Christmas sample: correct answer keys + Dec 17 wording changes */
-(()=>{const g=LIB.games.find(x=>x.id==='xmas2026');if(!g||g.ver>=2)return;
- const OLD={'Which fruit do many Chinese speakers give on Christmas Eve? 平安夜很多華人會送什麼水果？':4};
+(()=>{const g=LIB.games.find(x=>x.id==='xmas2026');if(!g||g.ver>=3)return;
+ const OLD={'Which fruit do many Chinese speakers give on Christmas Eve? 平安夜很多華人會送什麼水果？':4,'In mainland China, which fruit do people give on Christmas Eve? 在中國大陸，平安夜流行送什麼水果？':4};
  const byText=new Map(XMAS.qs.map(q=>[q.q,q]));
  for(const q of g.qs){const t=q.q.trim();const src=byText.get(t)||(OLD[t]!=null?XMAS.qs[OLD[t]]:null)||XMAS.qs.find(x=>x.q.startsWith(t.slice(0,25)));
   if(src){q.q=src.q;q.opts=src.opts.slice();q.c=0}}
- g.music=g.music||'xmas';g.ver=2;try{localStorage.setItem('quiznight.lib',JSON.stringify(LIB))}catch(e){}
+ g.music=g.music||'xmas';g.ver=3;try{localStorage.setItem('quiznight.lib',JSON.stringify(LIB))}catch(e){}
  setTimeout(()=>toast('Christmas questions updated: answer keys checked ✓ 聖誕題目已更新，答案已校正'),800);
 })();
 const cur=()=>LIB.games.find(g=>g.id===LIB.cur)||LIB.games[0];
