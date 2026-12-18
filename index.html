@@ -124,15 +124,15 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
   <p>← 標題和開場說明會顯示在這裡，按 Host 後才會出現真的 PIN 和 QR code。<br><b>Title</b> and <b>Intro</b> show here. The real PIN and QR code appear when you press Host.</p>
  </figure></div>
  <details class="card" id="ioBox">
-  <summary>匯入・匯出・請 Claude 出題 Import, export, or ask Claude to write questions</summary>
+  <summary>匯入・匯出・請 AI 出題 Import, export, or ask AI to write questions</summary>
   <div class="io">
    <div>
-    <h3>1. 請 Claude 出題 Ask Claude</h3>
+    <h3>1. 請 AI 出題 Ask AI</h3>
     <div class="row">
      <label><span class="lbl">主題 Topic</span><input id="aiTopic" type="text" placeholder="e.g. Easter, Taiwan food, Book of Acts"></label>
      <label style="flex:0 1 110px"><span class="lbl">題數 How many</span><input id="aiN" type="number" min="3" max="50" value="20"></label>
     </div>
-    <p class="hint">複製提示給 Claude，再把回覆貼到右邊。<br>Copy the prompt, paste it into a Claude chat, then paste Claude's answer into the box on the right.</p>
+    <p class="hint">複製提示，貼給任何 AI（Claude、ChatGPT、Gemini…），再把它的回覆貼到右邊。<br>Copy the prompt, paste it into any AI chat (Claude, ChatGPT, Gemini…), then paste its answer into the box on the right.</p>
     <button id="aiCopy" type="button" class="pri">複製提示 Copy prompt</button>
     <h3 style="margin-top:18px">3. 匯出 Export</h3>
     <p class="hint">複製本遊戲所有<b>題目和選項</b>（含正確答案）。可貼到記事本備份，或貼到另一台電腦的<b>「2. 貼上匯入」</b>繼續使用。<br>Copies all the questions and options of this game as text, for a backup or to use the game on another computer.</p>
@@ -432,7 +432,7 @@ Rules:
 - Option 選項 ✅
 - Option 選項
 - Option 選項
-- Option 選項`,'已複製提示，請貼到 Claude Prompt copied')});
+- Option 選項`,'已複製提示，請貼給 AI Prompt copied, paste it into any AI')});
 $('#exCopy').addEventListener('click',()=>copy(toText(cur()),'已複製題目和選項 Copied'));
 const doImport=asNew=>{
  const g=parseText($('#imText').value);
