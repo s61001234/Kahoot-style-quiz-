@@ -32,6 +32,20 @@ textarea{resize:vertical}
 <!-- ============ EDITOR ============ -->
 <style>
 #vEdit{max-width:1100px;margin:0 auto;padding:20px 16px 80px}
+.setwrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.setwrap{grid-template-columns:minmax(0,1fr)}}
+.lprev{margin:0;background:#f5f3fa;border-radius:12px;padding:10px}
+.lprev figcaption{font-weight:700;font-size:14px;margin-bottom:8px}
+.lprev p{font-size:13px;color:var(--muted);margin:8px 0 0}
+.lp{background:var(--deep);border-radius:10px;padding:12px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:10px;align-items:center;color:#fff}
+.lp-pin{background:#fff;color:var(--deep);border-radius:8px;padding:8px;text-align:center}
+.lp-pin small{display:block;font-size:9px;color:var(--muted)}
+.lp-pin b{font-family:Outfit;font-size:24px;letter-spacing:.05em}
+.lp-qr{display:block;width:44px;height:44px;margin:4px auto 0;background:repeating-conic-gradient(#2a1458 0 25%,#fff 0 50%) 0 0/11px 11px}
+.lp-t{font-family:Outfit,"Noto Sans TC";font-weight:800;font-size:15px;line-height:1.15;overflow-wrap:anywhere}
+.lp-i{font-size:10px;opacity:.9;margin:4px 0;white-space:pre-line;max-height:5.5em;overflow:hidden}
+.lp-c{font-weight:800;font-size:11px}
+.lp-go{display:inline-block;background:#fff;color:var(--deep);border-radius:6px;font-size:10px;font-weight:700;padding:3px 8px;margin-top:4px}
 .ehead{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:16px}
 .ehead h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05;color:var(--deep)}
 .ehead p{margin:6px 0 0;color:var(--muted)}
@@ -88,7 +102,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
   <button id="gDel" type="button" class="warn">Delete 刪除</button>
   <button id="hostBtn" type="button" class="pri">▶ Host 開始主持</button>
  </div>
- <div class="card">
+ <div class="card setwrap"><div class="setf">
   <div class="g2">
    <label><span class="lbl">Title 標題</span><input id="gTitle" type="text" maxlength="60"></label>
    <label><span class="lbl">Seconds per question 每題秒數</span><input id="gTime" type="number" min="5" max="120" step="1"></label>
@@ -98,6 +112,12 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
   <label style="display:block;max-width:360px"><span class="lbl">Background music 背景音樂</span><select id="gMusic"><option value="xmas">Christmas 聖誕 (Jingle Bells)</option><option value="upbeat">Upbeat 輕快</option><option value="off">Off 關閉</option></select></label>
   <p class="stat" id="stat"></p>
  </div>
+ <figure class="lprev" aria-label="Preview of the waiting screen">
+  <figcaption>👀 What players see on the big screen 大螢幕等候畫面預覽</figcaption>
+  <div class="lp"><div class="lp-pin"><small>Scan, or go to 掃描或前往</small><b>123456</b><i class="lp-qr"></i></div>
+   <div class="lp-r"><div class="lp-t" id="lpT"></div><div class="lp-i" id="lpI"></div><div class="lp-c">0 players joined 位已加入</div><span class="lp-go">Start ▶ 開始</span></div></div>
+  <p>← <b>Title 標題</b> and <b>Intro 開場說明</b> show here. PIN and QR code appear when you press Host. 標題和開場說明會顯示在這裡，按 Host 後才會出現真的 PIN 和 QR code。</p>
+ </figure></div>
  <details class="card" id="ioBox">
   <summary>Import, export, or ask Claude to write questions 匯入・匯出・請 Claude 出題</summary>
   <div class="io">
@@ -110,8 +130,8 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
     <p class="hint">Copy the prompt, paste it into a Claude chat, then paste Claude's answer into the box on the right. 複製提示給 Claude，再把回覆貼到右邊。</p>
     <button id="aiCopy" type="button" class="pri">Copy prompt 複製提示</button>
     <h3 style="margin-top:18px">3. Export 匯出</h3>
-    <p class="hint">Copies this game as text to save it or move it to another computer. 複製成文字，可存檔或搬到別台電腦。</p>
-    <button id="exCopy" type="button">Copy this game 複製本遊戲</button>
+    <p class="hint">Copies all the <b>questions and options</b> of this game as text. Paste it into a note to keep a backup, or into <b>"2. Paste to import"</b> on another computer to use the same game there. 複製本遊戲所有<b>題目和選項</b>（含正確答案）。可貼到記事本備份，或貼到另一台電腦的<b>「2. 貼上匯入」</b>繼續使用。</p>
+    <button id="exCopy" type="button">Copy questions & options 複製題目和選項</button>
    </div>
    <div>
     <h3>2. Paste to import 貼上匯入</h3>
@@ -266,7 +286,7 @@ const show=id=>{for(const s of ['vEdit','vHost','vPlay'])$('#'+s).hidden=s!==id;
 const uid=()=>Math.random().toString(36).slice(2,10);
 
 /* ---------- sample: Bethel Christmas ---------- */
-const XMAS={id:'xmas2026',title:'伯特利聖誕大挑戰 Bethel Christmas Challenge 🎄',time:20,shuffle:true,music:'xmas',
+const XMAS={id:'xmas2026',title:'伯特利聖誕大挑戰 Bethel Christmas Challenge 🎄',time:15,shuffle:true,music:'xmas',
 intro:'The Christmas story, a little Bible, and Christmas traditions. No experience needed, just guess!\n聖誕故事、聖經小常識、聖誕習俗，不會也沒關係，用猜的！',
 qs:[
 ['Where was Jesus born? 耶穌在哪裡出生？',['Bethlehem 伯利恆','Nazareth 拿撒勒','Jerusalem 耶路撒冷','Seattle 西雅圖 😄']],
@@ -302,16 +322,17 @@ try{LIB=JSON.parse(localStorage.getItem('quiznight.lib'))}catch(e){}
 if(!LIB||!Array.isArray(LIB.games)||!LIB.games.length)LIB={cur:XMAS.id,games:[structuredClone(XMAS)]};
 const save=()=>{try{localStorage.setItem('quiznight.lib',JSON.stringify(LIB))}catch(e){}};
 /* one-time update of the saved Christmas sample: correct answer keys + Dec 17 wording changes */
-(()=>{const g=LIB.games.find(x=>x.id==='xmas2026');if(!g||g.ver>=3)return;
+(()=>{const g=LIB.games.find(x=>x.id==='xmas2026');if(g&&g.ver===3){g.time=15;g.ver=4;try{localStorage.setItem('quiznight.lib',JSON.stringify(LIB))}catch(e){}}if(!g||g.ver>=3)return;
  const OLD={'Which fruit do many Chinese speakers give on Christmas Eve? 平安夜很多華人會送什麼水果？':4,'In mainland China, which fruit do people give on Christmas Eve? 在中國大陸，平安夜流行送什麼水果？':4};
  const byText=new Map(XMAS.qs.map(q=>[q.q,q]));
  for(const q of g.qs){const t=q.q.trim();const src=byText.get(t)||(OLD[t]!=null?XMAS.qs[OLD[t]]:null)||XMAS.qs.find(x=>x.q.startsWith(t.slice(0,25)));
   if(src){q.q=src.q;q.opts=src.opts.slice();q.c=0}}
- g.music=g.music||'xmas';g.ver=3;try{localStorage.setItem('quiznight.lib',JSON.stringify(LIB))}catch(e){}
+ g.music=g.music||'xmas';g.time=15;g.ver=4;try{localStorage.setItem('quiznight.lib',JSON.stringify(LIB))}catch(e){}
  setTimeout(()=>toast('Christmas questions updated: answer keys checked ✓ 聖誕題目已更新，答案已校正'),800);
 })();
 const cur=()=>LIB.games.find(g=>g.id===LIB.cur)||LIB.games[0];
 const blankQ=()=>({q:'',opts:['','','',''],c:0});
+const lprev=()=>{const g=cur();$('#lpT').textContent=g.title||'(Title 標題)';$('#lpI').textContent=g.intro||'(Intro 開場說明)'};
 const musicOf=g=>g.music||(g.id==='xmas2026'||/聖誕|christmas|xmas/i.test(g.title)?'xmas':'upbeat');
 const qOk=q=>q.q.trim()&&q.opts.filter(o=>o.trim()).length>=2&&(q.opts[q.c]||'').trim();
 
@@ -319,7 +340,7 @@ const qOk=q=>q.q.trim()&&q.opts.filter(o=>o.trim()).length>=2&&(q.opts[q.c]||'')
 function parseText(txt){
  txt=String(txt||'').trim();
  if(txt.startsWith('{')){try{const j=JSON.parse(txt);if(Array.isArray(j.qs))return j}catch(e){}}
- const g={title:'',intro:'',time:20,shuffle:true,qs:[]};let q=null,seenQ=false;
+ const g={title:'',intro:'',time:15,shuffle:true,qs:[]};let q=null,seenQ=false;
  for(let raw of txt.split(/\r?\n/)){
   const l=raw.trim();if(!l||/^=+$/.test(l))continue;
   const qm=l.match(/^\**\s*(?:Q\s*)?(\d+)\s*[.)、．:：]\s*(.+?)\s*\**$/i);
@@ -346,7 +367,7 @@ const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);toast(ok)}ca
 function renderEditor(){
  const g=cur();
  $('#gSel').innerHTML=LIB.games.map(x=>`<option value="${esc(x.id)}"${x.id===g.id?' selected':''}>${esc(x.title||'(untitled 未命名)')}</option>`).join('');
- $('#gTitle').value=g.title;$('#gTime').value=g.time;$('#gIntro').value=g.intro;$('#gShuf').checked=!!g.shuffle;$('#gMusic').value=musicOf(g);
+ $('#gTitle').value=g.title;$('#gTime').value=g.time;$('#gIntro').value=g.intro;lprev();$('#gShuf').checked=!!g.shuffle;$('#gMusic').value=musicOf(g);
  $('#qList').innerHTML=g.qs.map((q,i)=>`<div class="q${qOk(q)?'':' bad'}" data-i="${i}">
   <div class="qh"><span class="n">${i+1}</span>
    <button type="button" data-a="up" aria-label="Move up 上移"${i?'':' disabled'}>↑</button>
@@ -364,13 +385,13 @@ function stat(){
 }
 let saveT;const touch=()=>{clearTimeout(saveT);saveT=setTimeout(save,300);stat()};
 $('#gSel').addEventListener('change',e=>{LIB.cur=e.target.value;save();renderEditor()});
-$('#gTitle').addEventListener('input',e=>{cur().title=e.target.value;const o=$('#gSel').selectedOptions[0];if(o)o.textContent=e.target.value||'(untitled 未命名)';touch()});
-$('#gIntro').addEventListener('input',e=>{cur().intro=e.target.value;touch()});
-$('#gTime').addEventListener('change',e=>{cur().time=Math.min(120,Math.max(5,+e.target.value||20));e.target.value=cur().time;touch()});
+$('#gTitle').addEventListener('input',e=>{cur().title=e.target.value;const o=$('#gSel').selectedOptions[0];if(o)o.textContent=e.target.value||'(untitled 未命名)';lprev();touch()});
+$('#gIntro').addEventListener('input',e=>{cur().intro=e.target.value;lprev();touch()});
+$('#gTime').addEventListener('change',e=>{cur().time=Math.min(120,Math.max(5,+e.target.value||15));e.target.value=cur().time;touch()});
 $('#gShuf').addEventListener('change',e=>{cur().shuffle=e.target.checked;touch()});
 $('#gMusic').addEventListener('change',e=>{cur().music=e.target.value;touch()});
 const addGame=g=>{g.id=uid();LIB.games.push(g);LIB.cur=g.id;save();renderEditor()};
-$('#gNew').addEventListener('click',()=>addGame({title:'New game 新遊戲',intro:'',time:20,shuffle:true,music:'upbeat',qs:[blankQ()]}));
+$('#gNew').addEventListener('click',()=>addGame({title:'New game 新遊戲',intro:'',time:15,shuffle:true,music:'upbeat',qs:[blankQ()]}));
 $('#gDup').addEventListener('click',()=>{const c=structuredClone(cur());c.title+=' (copy)';addGame(c);toast('Duplicated 已複製')});
 $('#gDel').addEventListener('click',e=>{
  const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to delete 再按一次';setTimeout(()=>{delete b.dataset.arm;b.textContent='Delete 刪除'},3000);return}
@@ -408,7 +429,7 @@ const doImport=asNew=>{
  const g=parseText($('#imText').value);
  if(!g.qs.length){toast('No questions found. Check the format 找不到題目');return}
  const bad=g.qs.filter(q=>!qOk(q)).length;
- if(asNew){g.title=g.title||'Imported game 匯入的遊戲';addGame({title:g.title,intro:g.intro||'',time:g.time||20,shuffle:g.shuffle!==false,qs:g.qs.map(q=>({q:q.q,opts:q.opts.slice(0,4),c:q.c|0}))})}
+ if(asNew){g.title=g.title||'Imported game 匯入的遊戲';addGame({title:g.title,intro:g.intro||'',time:g.time||15,shuffle:g.shuffle!==false,qs:g.qs.map(q=>({q:q.q,opts:q.opts.slice(0,4),c:q.c|0}))})}
  else{cur().qs.push(...g.qs);save();renderEditor()}
  $('#imText').value='';toast(`Imported ${g.qs.length} questions 已匯入${bad?` · ${bad} need a fix 需修正`:''}`)};
 $('#imNew').addEventListener('click',()=>doImport(true));
