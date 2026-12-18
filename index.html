@@ -52,6 +52,7 @@ textarea{resize:vertical}
 .ehead a{color:var(--acc);font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .row label{flex:1 1 220px}
+.btnhelp{margin:8px 0 0}
 .libro{margin-top:10px;background:#efe9fb;border-radius:12px;padding:10px 12px}
 .lbl{display:block;font-size:15.5px;font-weight:600;color:#3d3456;margin-bottom:4px}
 .card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
@@ -98,14 +99,16 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
  </div>
  <div class="row">
   <label><span class="lbl">遊戲 Game</span><select id="gSel"></select></label>
-  <button id="gNew" type="button">+ 新遊戲 New</button>
-  <button id="gDup" type="button">複製 Duplicate</button>
-  <button id="gDel" type="button" class="warn">刪除 Delete</button>
+  <button id="gNew" type="button" title="開一個空白的新遊戲 Start a blank new game">+ 新遊戲 New</button>
+  <button id="gDup" type="button" title="把目前這個遊戲再複製一份，原本的不會變 Make a copy of this game; the original stays the same">複製 Duplicate</button>
+  <button id="gDel" type="button" class="warn" title="刪除目前這個遊戲（要按兩下）Delete this game (tap twice)">刪除 Delete</button>
   <button id="hostBtn" type="button" class="pri">▶ 開始主持 Host</button>
  </div>
+ <p class="hint btnhelp">ℹ️ <b>+ 新遊戲</b>＝開一個空白遊戲 · <b>複製</b>＝把目前的遊戲再複製一份（想改題目又想保留原版時用，平常不用按） · <b>刪除</b>＝刪掉目前選的遊戲（按兩下） · <b>開始主持</b>＝開始遊戲<br><b>New</b> = blank game · <b>Duplicate</b> = make a copy of the current game (only when you want to edit but keep the original) · <b>Delete</b> = delete the selected game (tap twice) · <b>Host</b> = start the game</p>
  <div class="row libro">
   <label><span class="lbl">📚 線上題庫 Online game library（存在遊戲網站上，任何電腦都能用 · saved on the game website, any computer can use）</span><select id="libSel"><option value="">載入中 Loading…</option></select></label>
   <button id="libAdd" type="button">+ 加入我的遊戲 Add to my games</button>
+  <button id="dedupe" type="button" class="warn">🧹 整理重複遊戲 Remove duplicates</button>
  </div>
  <div class="card setwrap"><div class="setf">
   <div class="g2">
@@ -401,7 +404,7 @@ $('#gShuf').addEventListener('change',e=>{cur().shuffle=e.target.checked;touch()
 $('#gMusic').addEventListener('change',e=>{cur().music=e.target.value;touch()});
 const addGame=g=>{g.id=uid();LIB.games.push(g);LIB.cur=g.id;save();renderEditor()};
 $('#gNew').addEventListener('click',()=>addGame({title:'新遊戲 New game',intro:'',time:15,shuffle:true,music:'upbeat',qs:[blankQ()]}));
-$('#gDup').addEventListener('click',()=>{const c=structuredClone(cur());c.title+=' (copy)';addGame(c);toast('已複製 Duplicated')});
+$('#gDup').addEventListener('click',()=>{const c=structuredClone(cur());c.title+=' (copy)';addGame(c);toast('已複製一份，現在編輯的是「複本」Copy made: you are now editing the copy')});
 $('#gDel').addEventListener('click',e=>{
  const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm=1;b.textContent='再按一次刪除 Tap again';setTimeout(()=>{delete b.dataset.arm;b.textContent='刪除 Delete'},3000);return}
  delete b.dataset.arm;b.textContent='刪除 Delete';
@@ -442,6 +445,17 @@ const doImport=asNew=>{
  else{cur().qs.push(...g.qs);save();renderEditor()}
  $('#imText').value='';toast(`已匯入 ${g.qs.length} 題 Imported${bad?` · ${bad} 題需修正 need a fix`:''}`)};
 $('#imNew').addEventListener('click',()=>doImport(true));
+$('#dedupe').addEventListener('click',e=>{
+ const base=t=>(t||'').replace(/(\s*\(copy\))+$/,'').trim(),seen=new Map();
+ LIB.games.forEach((g,i)=>seen.set(base(g.title),i));
+ const extra=LIB.games.length-seen.size;
+ if(!extra){toast('沒有重複的遊戲 No duplicates');return}
+ const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm=1;b.textContent=`再按一次，刪除 ${extra} 個重複 Tap again to remove ${extra}`;setTimeout(()=>{delete b.dataset.arm;b.textContent='🧹 整理重複遊戲 Remove duplicates'},4000);return}
+ delete b.dataset.arm;b.textContent='🧹 整理重複遊戲 Remove duplicates';
+ const keep=new Set(seen.values());LIB.games=LIB.games.filter((g,i)=>keep.has(i));
+ for(const g of LIB.games)g.title=base(g.title);
+ if(!LIB.games.find(g=>g.id===LIB.cur))LIB.cur=LIB.games[0].id;save();renderEditor();
+ toast(`已刪除 ${extra} 個重複，每個遊戲保留最新一份 Removed ${extra} duplicates, kept the newest of each`)});
 const fileDate=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${z(d.getMonth()+1)}-${z(d.getDate())}-${d.getFullYear()}`};
 $('#exFile').addEventListener('click',()=>{const g=cur(),safe=(g.title||'Quiz').replace(/[^\p{L}\p{N} _.-]/gu,'').replace(/\s+/g,' ').trim().slice(0,50)||'Quiz';
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+toText(g)],{type:'text/plain;charset=utf-8'}));a.download=`${fileDate()} ${safe} Questions.txt`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('已存到下載資料夾 Saved to Downloads')});
@@ -454,8 +468,10 @@ fetch('games/library.json',{cache:'no-store'}).then(r=>r.json()).then(list=>{LIB
  .catch(()=>{$('#libSel').innerHTML='<option value="">無法載入題庫 Library not available</option>'});
 $('#libAdd').addEventListener('click',async()=>{const x=LIBGAMES[+$('#libSel').value];if(!x||$('#libSel').value===''){toast('請先選擇題庫 Choose a game first');return}
  try{const t=await (await fetch('games/'+encodeURIComponent(x.file),{cache:'no-store'})).text();const g=parseText(t);if(!g.qs.length)throw 0;
-  addGame({title:g.title||x.title,intro:g.intro||'',time:g.time||15,shuffle:true,music:g.music||'upbeat',qs:g.qs.map(q=>({q:q.q,opts:q.opts.slice(0,4),c:q.c|0}))});
-  toast(`已加入 Added: ${g.title}`)}catch(e){toast('無法載入 Could not load')}});
+  const qs=g.qs.map(q=>({q:q.q,opts:q.opts.slice(0,4),c:q.c|0})),title=g.title||x.title,base=t=>t.replace(/(\s*\(copy\))+$/,'').trim();
+  const same=LIB.games.filter(y=>base(y.title)===base(title));
+  if(same.length){const y=same[same.length-1];Object.assign(y,{title,intro:g.intro||'',time:g.time||15,music:g.music||'upbeat',qs,ver:99});LIB.cur=y.id;save();renderEditor();toast(`已更新成最新版本 Updated to the latest version: ${title}`)}
+  else{addGame({title,intro:g.intro||'',time:g.time||15,shuffle:true,music:g.music||'upbeat',qs});toast(`已加入 Added: ${title}`)}}catch(e){toast('無法載入 Could not load')}});
 $('#imAdd').addEventListener('click',()=>doImport(false));
 
 /* ---------- transport (PeerJS online, BroadcastChannel for local tests) ---------- */
