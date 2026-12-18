@@ -68,10 +68,14 @@ textarea{resize:vertical}
 .go1 label{flex:1 1 320px}
 .go1 select{font-size:18px;padding:12px}
 #hostBtn{font-size:20px;padding:14px 28px}
-.tools{background:#fff;border:1.5px dashed var(--line);border-radius:18px;padding:6px 18px;margin:16px 0}
-.tools[open]{padding-bottom:18px}
-.tools summary{font-size:19px;font-weight:800;min-height:52px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tools summary small{font-weight:500;font-size:14px;color:var(--muted)}
+.moretools{background:#efe9fb;border:2px solid #c9b8ef;border-radius:18px;padding:8px 20px;margin:16px 0}
+.moretools[open]{padding-bottom:18px}
+.moretools summary{font-size:24px;font-weight:800;min-height:72px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;cursor:pointer;list-style:none}
+.moretools summary::-webkit-details-marker{display:none}
+.moretools summary::after{content:'▼ 點開 Open';margin-left:auto;font-size:16px;background:var(--acc);color:#fff;border-radius:99px;padding:6px 14px}
+.moretools[open] summary::after{content:'▲ 收起 Close'}
+.moretools summary small{font-weight:600;font-size:17px;color:#4a4060;flex-basis:100%;order:3}
+.moretools summary::after{order:2}
 .tgrp{border-top:1.5px solid var(--line);padding-top:12px;margin-top:12px}
 .tgrp h3{margin:0 0 10px;font-size:18px}
 .tgrp h4{margin:16px 0 4px;font-size:16px}
@@ -152,7 +156,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
  </figure></div>
  </div>
 
- <details class="tools">
+ <details class="moretools">
   <summary>🧰 更多工具 More tools <small>新增・複製・刪除遊戲、線上題庫、匯入匯出、AI 出題</small></summary>
 
   <div class="tgrp">
