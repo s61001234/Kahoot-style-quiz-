@@ -231,9 +231,19 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
 .pinbox .url{font-family:Outfit;font-weight:700;color:var(--acc);word-break:break-all;font-size:clamp(14px,1.6vw,20px)}
 .pin{font-family:Outfit;font-weight:800;font-size:clamp(64px,11vw,140px);letter-spacing:.06em;line-height:1;margin:8px 0;color:var(--deep)}
 .qr{width:min(260px,60vw);image-rendering:pixelated;margin-top:8px}
-.lobr h2{font-size:clamp(30px,4.5vw,52px);line-height:1.05;margin:0 0 8px}
-.lobr p{font-size:clamp(17px,1.8vw,22px);opacity:.9;margin:0 0 14px;white-space:pre-line}
-.count{font-family:Outfit;font-weight:800;font-size:clamp(26px,3vw,38px)}
+.lobr{display:flex;flex-direction:column;gap:18px}
+.lobr h2{font-size:clamp(32px,4.5vw,54px);line-height:1.15;margin:0}
+.lobr h2 .en{display:block;font-size:.6em;font-weight:700;opacity:.8;margin-top:6px}
+.lobr .intro{font-size:clamp(17px,1.7vw,21px);line-height:1.6;opacity:.85;margin:0;white-space:pre-line;max-width:34em}
+.count{font-family:Outfit;font-weight:800;font-size:clamp(24px,2.8vw,34px);background:rgba(255,255,255,.1);border-radius:14px;padding:10px 18px;align-self:flex-start}
+.count #hCount{color:#ffd84d;font-size:1.25em}
+.lobr .chips{margin:0}
+.lobr .go{align-self:flex-start;font-size:26px;padding:16px 40px}
+.scorebox{background:rgba(255,255,255,.08);border-radius:14px;padding:12px 16px;font-size:16px;line-height:1.55;opacity:.85;max-width:34em}
+.scorebox div+div{margin-top:8px}
+.scorebox small{display:block;opacity:.75;font-size:14px}
+.pinbox .how{line-height:1.6}
+.htop{flex-wrap:wrap}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px;max-height:46vh;overflow:auto;align-content:flex-start}
 .chip{padding:8px 18px;border-radius:99px;font-weight:800;font-size:clamp(18px,2.2vw,28px);color:#fff;max-width:100%;overflow-wrap:anywhere;animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
 .chip.k0{background:var(--red)}.chip.k1{background:var(--blue)}.chip.k2{background:var(--yel)}.chip.k3{background:var(--grn)}.chip.k4{background:#8b3fd9}.chip.k5{background:#e0549b}
@@ -694,12 +704,12 @@ function renderLobby(){
  <div class="lob">
   <div class="pinbox"><p class="how">掃描或前往 Scan, or go to<br><span class="url">${esc(url.replace(/\?.*$/,'').replace(/^https?:\/\//,''))}</span><br>遊戲 PIN Game PIN:</p>
    <div class="pin" id="hPin">${H.ready?esc(H.pin):'······'}</div>${H.ready?qr:'<p>連線中… Connecting…</p>'}</div>
-  <div class="lobr"><h2>${esc(H.g.title)}</h2><p>${esc(H.g.intro)}</p>
+  <div class="lobr"><h2>${(()=>{const m=H.g.title.match(/^(.*?[\u3400-\u9fff][^A-Za-z]*?)\s+([A-Za-z].*)$/);return m?`${esc(m[1])}<span class="en">${esc(m[2])}</span>`:esc(H.g.title)})()}</h2>${H.g.intro?`<p class="intro">${esc(H.g.intro).replace(/([。！？!?])\s*(?=[A-Za-z])/g,'$1\n')}</p>`:''}
    <div class="count">已加入 <span id="hCount">${ps.filter(p=>p.conn).length}</span> 位 players joined</div>
    <div class="chips" id="hChips">${ps.slice().reverse().map(p=>{const key=p.name.toLowerCase(),arm=H.armKick===key;return `<button type="button" class="chip k${p.k}${p.isNew?'':' old'}${p.conn?'':' off'}${arm?' arm':''}" data-k="${esc(key)}" title="點兩下移除 Tap twice to remove">${arm?'✕ 移除？Remove?':esc(p.name)}</button>`}).join('')}</div>
-   ${ps.length?'<p class="rule" style="margin-top:0">點名字兩下可移除 Tap a name twice to remove it</p>':''}
+   ${ps.length?'<p class="rule" style="margin:0">點名字兩下可移除 Tap a name twice to remove it</p>':''}
    <button class="go" id="hStart" type="button"${H.ready&&ps.length?'':' disabled'}>開始 Start ▶ (${H.qs.length} Q)</button>
-   <p class="rule">計分：答對 500–1000 分，越快越高，答錯 0 分；時間到前可改答案，以最後一次為準。<br>Scoring: right answer = 500 to 1000 pts, faster = more, wrong = 0. You can change your answer until time runs out; your last tap counts.</p></div>
+   <div class="scorebox"><div>🏆 答對 500–1000 分，越快越高，答錯 0 分<small>Right = 500 to 1000 pts, faster = more. Wrong = 0.</small></div><div>✏️ 時間到前可改答案，以最後一次為準<small>You can change your answer until time runs out.</small></div></div></div>
  </div>`;
  $('#hStart').addEventListener('click',()=>startQ(0));
  $('#hChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const key=b.dataset.k;
