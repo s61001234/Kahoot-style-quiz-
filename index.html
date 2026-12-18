@@ -52,7 +52,6 @@ textarea{resize:vertical}
 .ehead a{color:var(--acc);font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .row label{flex:1 1 220px}
-.btnhelp{margin:8px 0 0}
 .mg{margin-top:10px;padding:12px 16px}
 .mg summary{font-size:17px}
 .mgr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);margin:6px 0;background:#fff}
@@ -60,7 +59,26 @@ textarea{resize:vertical}
 .mgr .t{flex:1;font-weight:600;overflow-wrap:anywhere}
 .mgr .m{font-size:14px;color:var(--muted);white-space:nowrap}
 .mgr.on{border-color:#e0a0ad;background:#fff4f6}
-.libro{margin-top:10px;background:#efe9fb;border-radius:12px;padding:10px 12px}
+.step{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:18px;margin:16px 0}
+.sh2{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:21px;flex-wrap:wrap}
+.sh2 .num{width:36px;height:36px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-family:Outfit;font-weight:800;flex:none}
+.sh2 small{font-weight:600;color:var(--muted);font-size:15px}
+.tip{background:#fff8dc;border-left:4px solid #f5b700;border-radius:8px;padding:8px 12px;font-size:15.5px;color:#4a4060;margin:12px 0 0;line-height:1.5}
+.go1{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.go1 label{flex:1 1 320px}
+.go1 select{font-size:18px;padding:12px}
+#hostBtn{font-size:20px;padding:14px 28px}
+.tools{background:#fff;border:1.5px dashed var(--line);border-radius:18px;padding:6px 18px;margin:16px 0}
+.tools[open]{padding-bottom:18px}
+.tools summary{font-size:19px;font-weight:800;min-height:52px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools summary small{font-weight:500;font-size:14px;color:var(--muted)}
+.tgrp{border-top:1.5px solid var(--line);padding-top:12px;margin-top:12px}
+.tgrp h3{margin:0 0 10px;font-size:18px}
+.tgrp h4{margin:16px 0 4px;font-size:16px}
+.tbtn{display:flex;flex-direction:column;align-items:center;line-height:1.25}
+.tbtn small{font-weight:500;font-size:12.5px;opacity:.8;margin-top:2px}
+.libro{margin-top:10px}
+
 .lbl{display:block;font-size:15.5px;font-weight:600;color:#3d3456;margin-bottom:4px}
 .card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
 .card h2{margin:0 0 10px;font-size:20px}
@@ -101,28 +119,22 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
 </style>
 <section id="vEdit" hidden>
  <div class="ehead">
-  <div><h1>問答大挑戰 Quiz Night</h1><p>製作題目，按「開始主持」，大家用手機輸入 PIN 加入，不用帳號。<br>Make a game, press Host, and everyone joins on their phone with a PIN. No accounts.</p></div>
+  <div><h1>問答大挑戰 Quiz Night</h1><p>大家用手機輸入 PIN 加入，不用帳號 · Everyone joins on their phone with a PIN, no accounts</p></div>
   <a href="?play">我要加入 Join as a player →</a>
  </div>
- <div class="row">
-  <label><span class="lbl">遊戲 Game</span><select id="gSel"></select></label>
-  <button id="gNew" type="button" title="開一個空白的新遊戲 Start a blank new game">+ 新遊戲 New</button>
-  <button id="gDup" type="button" title="把目前這個遊戲再複製一份，原本的不會變 Make a copy of this game; the original stays the same">複製 Duplicate</button>
-  <button id="gDel" type="button" class="warn" title="刪除目前這個遊戲（要按兩下）Delete this game (tap twice)">刪除 Delete</button>
-  <button id="hostBtn" type="button" class="pri">▶ 開始主持 Host</button>
+
+ <div class="step">
+  <h2 class="sh2"><span class="num">1</span>選遊戲，開始主持 <small>Choose a game and start</small></h2>
+  <div class="go1">
+   <label><span class="lbl">遊戲 Game</span><select id="gSel"></select></label>
+   <button id="hostBtn" type="button" class="pri">▶ 開始主持 Host</button>
+  </div>
+  <p class="tip">💡 第一次用？選好遊戲，按「開始主持」就可以了，下面都可以不用動。<br>First time? Just pick a game and press Host. Everything below is optional.</p>
  </div>
- <p class="hint btnhelp">ℹ️ <b>+ 新遊戲</b>＝開一個空白遊戲 · <b>複製</b>＝把目前的遊戲再複製一份（想改題目又想保留原版時用，平常不用按） · <b>刪除</b>＝刪掉目前選的遊戲（按兩下） · <b>開始主持</b>＝開始遊戲<br><b>New</b> = blank game · <b>Duplicate</b> = make a copy of the current game (only when you want to edit but keep the original) · <b>Delete</b> = delete the selected game (tap twice) · <b>Host</b> = start the game</p>
- <details class="card mg" id="mgBox"><summary>🗂️ 管理我的遊戲：勾選要刪除的遊戲 Manage my games: choose which ones to delete</summary>
-  <p class="hint">勾選要刪除的遊戲，再按「刪除勾選的遊戲」（要按兩下）。<br>Tick the games you want to remove, then tap "Delete selected" twice.</p>
-  <div id="mgList"></div>
-  <div class="row" style="margin-top:10px"><button id="mgDel" type="button" class="warn">🗑️ 刪除勾選的遊戲 Delete selected</button></div>
- </details>
- <div class="row libro">
-  <label><span class="lbl">📚 線上題庫 Online game library（存在遊戲網站上，任何電腦都能用 · saved on the game website, any computer can use）</span><select id="libSel"><option value="">載入中 Loading…</option></select></label>
-  <button id="libAdd" type="button">+ 加入我的遊戲 Add to my games</button>
-  <button id="dedupe" type="button" class="warn">🧹 整理重複遊戲 Remove duplicates</button>
- </div>
- <div class="card setwrap"><div class="setf">
+
+ <div class="step">
+  <h2 class="sh2"><span class="num">2</span>遊戲設定 <small>Settings (optional 可略過)</small></h2>
+  <div class="setwrap"><div class="setf">
   <div class="g2">
    <label><span class="lbl">標題 Title</span><input id="gTitle" type="text" maxlength="60"></label>
    <label><span class="lbl">每題秒數 Seconds per question</span><input id="gTime" type="number" min="5" max="120" step="1"></label>
@@ -131,41 +143,74 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
   <label class="chk"><input id="gShuf" type="checkbox"> 每次遊戲打亂選項順序 Shuffle answer order each game</label>
   <label style="display:block;max-width:360px"><span class="lbl">背景音樂 Background music</span><select id="gMusic"><option value="xmas">聖誕 Christmas (Jingle Bells)</option><option value="upbeat">輕快 Upbeat</option><option value="off">關閉 Off</option></select></label>
   <p class="stat" id="stat"></p>
- </div>
- <figure class="lprev" aria-label="Preview of the waiting screen">
+  </div>
+  <figure class="lprev" aria-label="Preview of the waiting screen">
   <figcaption>👀 大螢幕等候畫面預覽 What players see on the big screen</figcaption>
   <div class="lp"><div class="lp-pin"><small>掃描或前往 Scan, or go to</small><b>123456</b><i class="lp-qr"></i></div>
    <div class="lp-r"><div class="lp-t" id="lpT"></div><div class="lp-i" id="lpI"></div><div class="lp-c">已加入 0 位 players joined</div><span class="lp-go">開始 Start ▶</span></div></div>
   <p>← 標題和開場說明會顯示在這裡，按 Host 後才會出現真的 PIN 和 QR code。<br><b>Title</b> and <b>Intro</b> show here. The real PIN and QR code appear when you press Host.</p>
  </figure></div>
- <details class="card" id="ioBox">
-  <summary>匯入・匯出・請 AI 出題 Import, export, or ask AI to write questions</summary>
-  <div class="io">
+ </div>
+
+ <details class="tools">
+  <summary>🧰 更多工具 More tools <small>新增・複製・刪除遊戲、線上題庫、匯入匯出、AI 出題</small></summary>
+
+  <div class="tgrp">
+   <h3>📁 我的遊戲 My games</h3>
+   <div class="row">
+    <button id="gNew" type="button" class="tbtn">+ 新遊戲 New<small>開一個空白遊戲 blank game</small></button>
+    <button id="gDup" type="button" class="tbtn">複製 Duplicate<small>複製目前的遊戲，原版不變 copy this game</small></button>
+    <button id="gDel" type="button" class="tbtn warn">刪除 Delete<small>刪除目前的遊戲（按兩下）delete this game</small></button>
+   </div>
+   <h4>🗂️ 一次刪除多個遊戲 Delete several games</h4>
+   <p class="tip">勾選要刪除的遊戲，再按「刪除勾選的遊戲」兩下。<br>Tick the games to remove, then tap "Delete selected" twice.</p>
+   <div id="mgList"></div>
+  <div class="row" style="margin-top:10px"><button id="mgDel" type="button" class="warn">🗑️ 刪除勾選的遊戲 Delete selected</button></div>
+  </div>
+
+  <div class="tgrp">
+   <h3>📚 線上題庫 Online game library</h3>
+   <p class="tip">題庫存在遊戲網站上，任何電腦都能用。加入時如果已經有同一個遊戲，會更新成最新版本。<br>Games saved on the website, usable on any computer. Adding a game you already have updates it to the newest version.</p>
+   <div class="row libro">
+    <label><span class="lbl">選擇題庫 Choose a game</span><select id="libSel"><option value="">載入中 Loading…</option></select></label>
+    <button id="libAdd" type="button">+ 加入我的遊戲 Add to my games</button>
+    <button id="dedupe" type="button" class="warn">🧹 整理重複遊戲 Remove duplicates</button>
+   </div>
+  </div>
+
+  <div class="tgrp" id="ioBox">
+   <h3>🤖 匯入・匯出・請 AI 出題 Import, export, ask AI</h3>
+   <div class="io">
    <div>
-    <h3>1. 請 AI 出題 Ask AI</h3>
+    <h4>A. 請 AI 出題 Ask AI</h4>
     <div class="row">
      <label><span class="lbl">主題 Topic</span><input id="aiTopic" type="text" placeholder="e.g. Easter, Taiwan food, Book of Acts"></label>
      <label style="flex:0 1 110px"><span class="lbl">題數 How many</span><input id="aiN" type="number" min="3" max="50" value="20"></label>
     </div>
     <p class="hint">複製提示，貼給任何 AI（Claude、ChatGPT、Gemini…），再把它的回覆貼到右邊。<br>Copy the prompt, paste it into any AI chat (Claude, ChatGPT, Gemini…), then paste its answer into the box on the right.</p>
     <button id="aiCopy" type="button" class="pri">複製提示 Copy prompt</button>
-    <h3 style="margin-top:18px">3. 匯出 Export</h3>
-    <p class="hint">複製本遊戲所有<b>題目和選項</b>（含正確答案）。可貼到記事本備份，或貼到另一台電腦的<b>「2. 貼上匯入」</b>繼續使用。<br>Copies all the questions and options of this game as text, for a backup or to use the game on another computer.</p>
+    <h4 style="margin-top:18px">C. 匯出 Export</h4>
+    <p class="hint">複製本遊戲所有<b>題目和選項</b>（含正確答案）。可貼到記事本備份，或貼到另一台電腦的<b>「B. 貼上匯入」</b>繼續使用。<br>Copies all the questions and options of this game as text, for a backup or to use the game on another computer.</p>
     <div class="row"><button id="exFile" type="button" class="pri">⬇ 下載成檔案 Download as file</button><button id="exCopy" type="button">複製題目和選項 Copy questions & options</button></div>
     <p class="hint">下載的檔案可在任何電腦用右邊的「📂 開啟檔案」匯入。<br>The file can be opened on any computer with 📂 Open a file on the right.</p>
    </div>
    <div>
-    <h3>2. 貼上匯入 Paste to import</h3>
+    <h4>B. 貼上匯入 Paste to import</h4>
     <label class="row" style="margin-bottom:8px"><span class="lbl">📂 開啟檔案 Open a file (.txt)</span><input id="imFile" type="file" accept=".txt,text/plain"></label>
     <textarea id="imText" placeholder="**1. 耶穌在哪裡出生？ Where was Jesus born?**&#10;- 伯利恆 Bethlehem ✅&#10;- 拿撒勒 Nazareth&#10;- 耶路撒冷 Jerusalem&#10;- 西雅圖 Seattle"></textarea>
     <p class="hint">每題前面加編號，選項用「-」開頭，正確答案加 ✅。<br>One question per numbered line, options start with "-", mark the right one with ✅.</p>
     <div class="row"><button id="imNew" type="button" class="pri">匯入成新遊戲 Import as new game</button><button id="imAdd" type="button">加到本遊戲 Add to this game</button></div>
    </div>
   </div>
+  </div>
  </details>
- <p class="hint" style="margin:4px 2px 0">✅ <b>如何設定正確答案：</b>每題有一個綠色的 <b>✅ 正確 Correct</b> 答案，其他選項顯示 <b>錯誤答案</b>。點任何選項的「錯誤答案」即可改成正確答案。<br><b>How to mark the right answer:</b> each question has one green ✅ answer; the others say 錯誤答案 (wrong answer). Tap 錯誤答案 on an option to make it the correct one.</p>
- <div id="qList"></div>
- <button id="addQ" type="button">+ 新增題目 Add question</button>
+
+ <div class="step">
+  <h2 class="sh2"><span class="num">3</span>檢查題目 <small>Check questions (optional 可略過)</small></h2>
+  <p class="tip">✅ 綠框＝正確答案。想換正確答案，點那個選項的「錯誤答案」。<br>Green box = correct answer. To change it, tap 錯誤答案 on the option you want.</p>
+  <div id="qList"></div>
+  <button id="addQ" type="button">+ 新增題目 Add question</button>
+ </div>
 </section>
 
 <!-- ============ HOST ============ -->
