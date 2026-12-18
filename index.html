@@ -53,6 +53,13 @@ textarea{resize:vertical}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .row label{flex:1 1 220px}
 .btnhelp{margin:8px 0 0}
+.mg{margin-top:10px;padding:12px 16px}
+.mg summary{font-size:17px}
+.mgr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);margin:6px 0;background:#fff}
+.mgr input{width:24px;height:24px;flex:none}
+.mgr .t{flex:1;font-weight:600;overflow-wrap:anywhere}
+.mgr .m{font-size:14px;color:var(--muted);white-space:nowrap}
+.mgr.on{border-color:#e0a0ad;background:#fff4f6}
 .libro{margin-top:10px;background:#efe9fb;border-radius:12px;padding:10px 12px}
 .lbl{display:block;font-size:15.5px;font-weight:600;color:#3d3456;margin-bottom:4px}
 .card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
@@ -105,6 +112,11 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
   <button id="hostBtn" type="button" class="pri">▶ 開始主持 Host</button>
  </div>
  <p class="hint btnhelp">ℹ️ <b>+ 新遊戲</b>＝開一個空白遊戲 · <b>複製</b>＝把目前的遊戲再複製一份（想改題目又想保留原版時用，平常不用按） · <b>刪除</b>＝刪掉目前選的遊戲（按兩下） · <b>開始主持</b>＝開始遊戲<br><b>New</b> = blank game · <b>Duplicate</b> = make a copy of the current game (only when you want to edit but keep the original) · <b>Delete</b> = delete the selected game (tap twice) · <b>Host</b> = start the game</p>
+ <details class="card mg" id="mgBox"><summary>🗂️ 管理我的遊戲：勾選要刪除的遊戲 Manage my games: choose which ones to delete</summary>
+  <p class="hint">勾選要刪除的遊戲，再按「刪除勾選的遊戲」（要按兩下）。<br>Tick the games you want to remove, then tap "Delete selected" twice.</p>
+  <div id="mgList"></div>
+  <div class="row" style="margin-top:10px"><button id="mgDel" type="button" class="warn">🗑️ 刪除勾選的遊戲 Delete selected</button></div>
+ </details>
  <div class="row libro">
   <label><span class="lbl">📚 線上題庫 Online game library（存在遊戲網站上，任何電腦都能用 · saved on the game website, any computer can use）</span><select id="libSel"><option value="">載入中 Loading…</option></select></label>
   <button id="libAdd" type="button">+ 加入我的遊戲 Add to my games</button>
@@ -145,7 +157,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:fl
    <div>
     <h3>2. 貼上匯入 Paste to import</h3>
     <label class="row" style="margin-bottom:8px"><span class="lbl">📂 開啟檔案 Open a file (.txt)</span><input id="imFile" type="file" accept=".txt,text/plain"></label>
-    <textarea id="imText" placeholder="**1. Where was Jesus born? 耶穌在哪裡出生？**&#10;- Bethlehem 伯利恆 ✅&#10;- Nazareth 拿撒勒&#10;- Jerusalem 耶路撒冷&#10;- Seattle 西雅圖"></textarea>
+    <textarea id="imText" placeholder="**1. 耶穌在哪裡出生？ Where was Jesus born?**&#10;- 伯利恆 Bethlehem ✅&#10;- 拿撒勒 Nazareth&#10;- 耶路撒冷 Jerusalem&#10;- 西雅圖 Seattle"></textarea>
     <p class="hint">每題前面加編號，選項用「-」開頭，正確答案加 ✅。<br>One question per numbered line, options start with "-", mark the right one with ✅.</p>
     <div class="row"><button id="imNew" type="button" class="pri">匯入成新遊戲 Import as new game</button><button id="imAdd" type="button">加到本遊戲 Add to this game</button></div>
    </div>
@@ -343,6 +355,27 @@ const save=()=>{try{localStorage.setItem('quiznight.lib',JSON.stringify(LIB))}ca
 })();
 const cur=()=>LIB.games.find(g=>g.id===LIB.cur)||LIB.games[0];
 const blankQ=()=>({q:'',opts:['','','',''],c:0});
+
+/* show Chinese first, then English, in questions, options, titles and intros (one-time for saved games) */
+const ZFIX={'Airbnb was too expensive Airbnb 太貴':'Airbnb was too expensive 民宿太貴','The "X" in "Xmas" comes from... 「Xmas」的 X 是從哪來的？':'The "X" in "Xmas" comes from... 聖誕節英文縮寫裡的那個字母是從哪來的？',
+ 'Kid (baby goat word) Kid（小山羊的叫法）':'小山羊的叫法 Kid (baby goat word)','Cub (baby bear word) Cub（小熊的叫法）':'小熊的叫法 Cub (baby bear word)','Calf (baby cow word) Calf（小牛的叫法）':'小牛的叫法 Calf (baby cow word)'};
+const ZC=/[\u3000-\u9fff\uff00-\uffef]/,ZL=/[A-Za-z]/;
+function zhFirst(t){
+ if(typeof t!=='string')return t;t=ZFIX[t]||t;
+ const cm=t.match(/((?:\s*\(copy\))+)$/);if(cm)return zhFirst(t.slice(0,-cm[1].length))+cm[1];
+ if(!ZC.test(t))return t;
+ if(t.includes('\n')){const ls=t.split('\n');return ls.length===2&&!ZC.test(ls[0])&&ZC.test(ls[1])?ls[1]+'\n'+ls[0]:t}
+ if(ZC.test(t[0])||!ZL.test(t))return t;
+ const c=[];for(let i=1;i<t.length;i++)if(t[i-1]===' '&&/^\d*[\u3000-\u9fff\uff00-\uffef]/.test(t.slice(i)))c.push(i);
+ for(const i of c)if(!ZL.test(t.slice(i))&&ZL.test(t.slice(0,i)))return t.slice(i).trim()+' '+t.slice(0,i-1).trim();
+ for(const i of c)if(!ZC.test(t.slice(0,i)))return t.slice(i).trim()+' '+t.slice(0,i-1).trim();
+ return t;
+}
+const zhGame=g=>{g.title=zhFirst(g.title);g.intro=zhFirst(g.intro);for(const q of g.qs||[]){q.q=zhFirst(q.q);q.opts=q.opts.map(zhFirst)}return g};
+if(!LIB.zh){for(const g of LIB.games)zhGame(g);LIB.zh=1;save()}
+zhGame(XMAS);
+/* open on the Christmas game by default */
+{const x=LIB.games.find(g=>g.id==='xmas2026')||LIB.games.find(g=>/聖誕|christmas/i.test(g.title));if(x){LIB.cur=x.id;save()}}
 const lprev=()=>{const g=cur();$('#lpT').textContent=g.title||'(標題 Title)';$('#lpI').textContent=g.intro||'(開場說明 Intro)'};
 const musicOf=g=>g.music||(g.id==='xmas2026'||/聖誕|christmas|xmas/i.test(g.title)?'xmas':'upbeat');
 const qOk=q=>q.q.trim()&&q.opts.filter(o=>o.trim()).length>=2&&(q.opts[q.c]||'').trim();
@@ -376,8 +409,12 @@ function toText(g){
 const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){const a=$('#imText');a.value=t;a.select();toast('無法自動複製，文字已放在框內，請手動複製 Copy it by hand')}};
 
 /* ---------- editor ---------- */
+function renderMg(){
+ const box=$('#mgList');if(!box)return;
+ box.innerHTML=LIB.games.map((x,i)=>`<label class="mgr"><input type="checkbox" data-id="${esc(x.id)}" aria-label="Select ${esc(x.title)}"><span class="t">${i+1}. ${esc(x.title||'(未命名 untitled)')}${x.id===LIB.cur?' <small>（目前 current）</small>':''}</span><span class="m">${x.qs.length} 題 Q${x.at?' · '+new Date(x.at).toLocaleDateString():''}</span></label>`).join('');
+}
 function renderEditor(){
- const g=cur();
+ const g=cur();renderMg();
  $('#gSel').innerHTML=LIB.games.map(x=>`<option value="${esc(x.id)}"${x.id===g.id?' selected':''}>${esc(x.title||'(未命名 untitled)')}</option>`).join('');
  $('#gTitle').value=g.title;$('#gTime').value=g.time;$('#gIntro').value=g.intro;lprev();$('#gShuf').checked=!!g.shuffle;$('#gMusic').value=musicOf(g);
  $('#qList').innerHTML=g.qs.map((q,i)=>`<div class="q${qOk(q)?'':' bad'}" data-i="${i}">
@@ -402,7 +439,7 @@ $('#gIntro').addEventListener('input',e=>{cur().intro=e.target.value;lprev();tou
 $('#gTime').addEventListener('change',e=>{cur().time=Math.min(120,Math.max(5,+e.target.value||15));e.target.value=cur().time;touch()});
 $('#gShuf').addEventListener('change',e=>{cur().shuffle=e.target.checked;touch()});
 $('#gMusic').addEventListener('change',e=>{cur().music=e.target.value;touch()});
-const addGame=g=>{g.id=uid();LIB.games.push(g);LIB.cur=g.id;save();renderEditor()};
+const addGame=g=>{g.id=uid();g.at=Date.now();LIB.games.push(g);LIB.cur=g.id;save();renderEditor()};
 $('#gNew').addEventListener('click',()=>addGame({title:'新遊戲 New game',intro:'',time:15,shuffle:true,music:'upbeat',qs:[blankQ()]}));
 $('#gDup').addEventListener('click',()=>{const c=structuredClone(cur());c.title+=' (copy)';addGame(c);toast('已複製一份，現在編輯的是「複本」Copy made: you are now editing the copy')});
 $('#gDel').addEventListener('click',e=>{
@@ -423,19 +460,19 @@ $('#aiCopy').addEventListener('click',()=>{
  const t=$('#aiTopic').value.trim()||'Christmas',n=Math.min(50,Math.max(3,+$('#aiN').value||20));
  copy(`Write ${n} multiple-choice quiz questions about "${t}" for a friendly church fellowship group (young adults, mixed English and Chinese speakers).
 Rules:
-- Bilingual: English first, then Traditional Chinese (繁體中文, Taiwan style) in each question and each option.
+- Bilingual: Traditional Chinese (繁體中文, Taiwan style) FIRST, then English, in the title, each question and each option.
 - Each question has exactly 4 options. Mark the one correct option with ✅.
 - Questions under 120 characters, options under 75 characters.
 - Double-check every fact. One or two funny wrong options are fine, but do not mark them with emoji.
 - Reply with ONLY the list, in exactly this format:
 
-**Title in English 中文標題**
+**中文標題 Title in English**
 
-**1. Question? 問題？**
-- Option 選項 ✅
-- Option 選項
-- Option 選項
-- Option 選項`,'已複製提示，請貼給 AI Prompt copied, paste it into any AI')});
+**1. 問題？ Question?**
+- 選項 Option ✅
+- 選項 Option
+- 選項 Option
+- 選項 Option`,'已複製提示，請貼給 AI Prompt copied, paste it into any AI')});
 $('#exCopy').addEventListener('click',()=>copy(toText(cur()),'已複製題目和選項 Copied'));
 const doImport=asNew=>{
  const g=parseText($('#imText').value);
@@ -445,6 +482,15 @@ const doImport=asNew=>{
  else{cur().qs.push(...g.qs);save();renderEditor()}
  $('#imText').value='';toast(`已匯入 ${g.qs.length} 題 Imported${bad?` · ${bad} 題需修正 need a fix`:''}`)};
 $('#imNew').addEventListener('click',()=>doImport(true));
+$('#mgList').addEventListener('change',e=>{const r=e.target.closest('.mgr');if(r)r.classList.toggle('on',e.target.checked)});
+$('#mgDel').addEventListener('click',e=>{
+ const ids=[...document.querySelectorAll('#mgList input:checked')].map(i=>i.dataset.id);const b=e.currentTarget;
+ if(!ids.length){toast('請先勾選要刪除的遊戲 Tick at least one game');return}
+ if(!b.dataset.arm){b.dataset.arm=1;b.textContent=`再按一次，刪除 ${ids.length} 個 Tap again to delete ${ids.length}`;setTimeout(()=>{delete b.dataset.arm;b.textContent='🗑️ 刪除勾選的遊戲 Delete selected'},4000);return}
+ delete b.dataset.arm;b.textContent='🗑️ 刪除勾選的遊戲 Delete selected';
+ LIB.games=LIB.games.filter(g=>!ids.includes(g.id));
+ if(!LIB.games.length){const x=structuredClone(XMAS);LIB.games=[x];toast('全部刪除了，已放回聖誕範例 All deleted, Christmas sample restored')}else toast(`已刪除 ${ids.length} 個遊戲 Deleted ${ids.length}`);
+ if(!LIB.games.find(g=>g.id===LIB.cur))LIB.cur=LIB.games[0].id;save();renderEditor()});
 $('#dedupe').addEventListener('click',e=>{
  const base=t=>(t||'').replace(/(\s*\(copy\))+$/,'').trim(),seen=new Map();
  LIB.games.forEach((g,i)=>seen.set(base(g.title),i));
@@ -464,7 +510,7 @@ $('#imFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
 /* online library: text files in the games/ folder of the website */
 let LIBGAMES=[];
 fetch('games/library.json',{cache:'no-store'}).then(r=>r.json()).then(list=>{LIBGAMES=list;
- $('#libSel').innerHTML='<option value="">選擇題庫 Choose a game…</option>'+list.map((x,i)=>`<option value="${i}">${esc(x.title)} (${x.count} Q)</option>`).join('')})
+ $('#libSel').innerHTML='<option value="">選擇題庫 Choose a game…</option>'+list.map((x,i)=>`<option value="${i}">${esc(x.title)} (${x.count} 題)</option>`).join('');const xi=list.findIndex(x=>/christmas/i.test(x.file));if(xi>=0)$('#libSel').value=String(xi)})
  .catch(()=>{$('#libSel').innerHTML='<option value="">無法載入題庫 Library not available</option>'});
 $('#libAdd').addEventListener('click',async()=>{const x=LIBGAMES[+$('#libSel').value];if(!x||$('#libSel').value===''){toast('請先選擇題庫 Choose a game first');return}
  try{const t=await (await fetch('games/'+encodeURIComponent(x.file),{cache:'no-store'})).text();const g=parseText(t);if(!g.qs.length)throw 0;
